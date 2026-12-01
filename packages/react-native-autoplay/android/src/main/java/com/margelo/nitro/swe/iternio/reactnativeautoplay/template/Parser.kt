@@ -1033,7 +1033,11 @@ object Parser {
 
         val rootConfig = getRootMapTemplateConfig()
         val mapButtons =
-            if (mapConfig.keepRootMapButtons == true) rootConfig?.mapButtons else mapConfig.mapButtons
+            if (mapConfig.keepRootMapButtons == true) {
+                rootConfig?.mapButtons
+            } else {
+                mapConfig.mapButtons
+            }
         val headerActions =
             if (mapConfig.keepRootHeaderActions == true) {
                 rootConfig?.headerActions
