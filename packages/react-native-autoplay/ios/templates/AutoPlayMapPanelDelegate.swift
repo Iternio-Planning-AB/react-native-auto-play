@@ -55,8 +55,9 @@ class AutoPlayMapPanelDelegate: NSObject, CPMapPanel.Delegate {
                 mapTemplate.automaticallyHidesNavigationBar = false
                 mapTemplate.hidesButtonsWithNavigationBar = false
 
-                applyPanelHeaderActions(self.template?.getPanelHeaderActions(), to: mapTemplate)
-                applyPanelMapButtons(self.template?.getPanelMapButtons(), to: mapTemplate)
+                if let template = self.template {
+                    applyPanelControls(template, to: mapTemplate)
+                }
             }
 
             guard let previousPanelId else { return }
@@ -128,8 +129,7 @@ func handlePanelPopped(templateId: String, animated: Bool) async {
         try? RootModule.withAutoPlayTemplate(templateId: revealedPanelId) {
             (revealed: AutoPlayTemplate) in
             if let mapTemplate {
-                applyPanelHeaderActions(revealed.getPanelHeaderActions(), to: mapTemplate)
-                applyPanelMapButtons(revealed.getPanelMapButtons(), to: mapTemplate)
+                applyPanelControls(revealed, to: mapTemplate)
             }
             // let the now uncovered panel know it appeared again
             revealed.onWillAppear(animated: animated)
@@ -160,8 +160,30 @@ func reapplyPanelBarIfVisible(_ template: AutoPlayTemplate, templateId: String) 
         let mapTemplate = interfaceController.rootTemplate as? CPMapTemplate
     else { return }
 
-    applyPanelHeaderActions(template.getPanelHeaderActions(), to: mapTemplate)
-    applyPanelMapButtons(template.getPanelMapButtons(), to: mapTemplate)
+    applyPanelControls(template, to: mapTemplate)
+}
+
+/// Applies a panel's header actions and map buttons to the root map template, resolved at apply
+/// time: a panel that keeps the root's controls (`mapConfig.keepRoot*`) gets the root
+/// `MapTemplate`'s current `barButtons` / `mapButtons`, so a root change while the panel is up
+/// (via `_invalidate` → `reapplyPanelBarIfVisible`) or before it's revealed again shows up.
+@available(iOS 27.0, *)
+@MainActor
+private func applyPanelControls(_ template: AutoPlayTemplate, to mapTemplate: CPMapTemplate) {
+    var root: MapTemplate?
+    try? RootModule.withAutoPlayTemplate(templateId: mapTemplate.id) { (mapRoot: MapTemplate) in
+        root = mapRoot
+    }
+
+    let headerActions =
+        template.getPanelKeepsRootHeaderActions()
+        ? root?.barButtons : template.getPanelHeaderActions()
+    let mapButtons =
+        template.getPanelKeepsRootMapButtons()
+        ? root?.mapButtons : template.getPanelMapButtons()
+
+    applyPanelHeaderActions(headerActions, to: mapTemplate)
+    applyPanelMapButtons(mapButtons, to: mapTemplate)
 }
 
 /// apply the panel template's own headerActions to the map template or remove the map provided buttons in case none are specified for the panel

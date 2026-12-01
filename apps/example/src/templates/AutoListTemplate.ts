@@ -20,7 +20,7 @@ import { AutoTemplate } from './AutoTemplate';
 const getRadioTemplate = (): ListTemplate => {
   const template = new ListTemplate({
     title: { text: 'radios' },
-    headerActions: AutoTemplate.headerActions,
+    headerActions: Constants.isIos27OrGreater ? undefined : AutoTemplate.headerActions,
     mapConfig: {
       ios: {
         primaryAction: {
@@ -245,28 +245,8 @@ const getTemplate = (props?: { mapConfig?: ListTemplateConfig['mapConfig'] }): L
       distance: { unit: 'meters', value: 1234 },
       duration: 4711,
     },
-    mapConfig: props?.mapConfig
-      ? {
-          ...props.mapConfig,
-          ios: {
-            primaryAction: {
-              type: 'text',
-              title: 'back',
-              onPress: () => {
-                HybridAutoPlay.popTemplate();
-              },
-            },
-            secondaryAction: {
-              type: 'image',
-              image: { type: 'glyph', name: 'close' },
-              onPress: () => {
-                HybridAutoPlay.popToRootTemplate();
-              },
-            },
-          },
-        }
-      : undefined,
-    headerActions: AutoTemplate.headerActions,
+    mapConfig: props?.mapConfig,
+    headerActions: Constants.isIos27OrGreater ? undefined : AutoTemplate.headerActions,
     sections: getMainSection(),
     onDidAppear: () => console.log('ListTemplate onDidAppear', template.id),
     onDidDisappear: () => console.log('ListTemplate onDidDisappear', template.id),

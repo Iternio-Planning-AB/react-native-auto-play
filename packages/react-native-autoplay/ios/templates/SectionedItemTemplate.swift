@@ -51,6 +51,14 @@ class SectionedItemTemplate: AutoPlayHeaderProviding {
         return config.mapConfig?.mapButtons
     }
 
+    override func getPanelKeepsRootMapButtons() -> Bool {
+        return config.mapConfig?.keepRootMapButtons ?? false
+    }
+
+    override func getPanelKeepsRootHeaderActions() -> Bool {
+        return config.mapConfig?.keepRootHeaderActions ?? false
+    }
+
     override func getPanelShowsCloseButton() -> Bool {
         return config.platform?.showsPanelCloseButton ?? false
     }

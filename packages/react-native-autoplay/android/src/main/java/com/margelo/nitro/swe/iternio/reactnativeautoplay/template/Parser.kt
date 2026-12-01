@@ -56,12 +56,15 @@ import com.margelo.nitro.swe.iternio.reactnativeautoplay.DistanceUnits
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.DurationWithTimeZone
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.ForkType
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.GlyphImage
+import com.margelo.nitro.swe.iternio.reactnativeautoplay.GridTemplateConfig
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.HideControls
+import com.margelo.nitro.swe.iternio.reactnativeautoplay.InformationTemplateConfig
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.KeepType
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.ListImageType
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.ListTemplateConfig
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.ManeuverType
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.MapTemplateConfig
+import com.margelo.nitro.swe.iternio.reactnativeautoplay.MessageTemplateConfig
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.NitroAction
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.NitroActionType
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.NitroAlignment
@@ -79,6 +82,7 @@ import com.margelo.nitro.swe.iternio.reactnativeautoplay.NitroSectionType
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.OffRampType
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.OnRampType
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.RemoteImage
+import com.margelo.nitro.swe.iternio.reactnativeautoplay.SectionedItemTemplateConfig
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.TrafficSide
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.TravelEstimates
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.TurnType
@@ -1000,6 +1004,20 @@ object Parser {
         return AndroidAutoTemplate.getTypedConfig<MapTemplateConfig>(marker)
     }
 
+    /**
+     * the `mapConfig` of a template config that can be shown on the map, null for any other
+     */
+    fun getMapConfig(config: Any?): NitroBaseMapTemplateConfig? {
+        return when (config) {
+            is ListTemplateConfig -> config.mapConfig
+            is GridTemplateConfig -> config.mapConfig
+            is MessageTemplateConfig -> config.mapConfig
+            is SectionedItemTemplateConfig -> config.mapConfig
+            is InformationTemplateConfig -> config.mapConfig
+            else -> null
+        }
+    }
+
     fun parseMapWithContentConfig(
         context: CarContext, mapConfig: NitroBaseMapTemplateConfig?, template: Template
     ): Template {
@@ -1013,15 +1031,23 @@ object Parser {
             return template
         }
 
+        val rootConfig = getRootMapTemplateConfig()
+        val mapButtons =
+            if (mapConfig.keepRootMapButtons == true) rootConfig?.mapButtons else mapConfig.mapButtons
+        val headerActions =
+            if (mapConfig.keepRootHeaderActions == true) {
+                rootConfig?.headerActions
+            } else {
+                mapConfig.headerActions
+            }
+
         return MapWithContentTemplate.Builder().apply {
             setContentTemplate(template)
-            mapConfig.mapButtons?.let { mapButtons ->
+            mapButtons?.let { mapButtons ->
                 setMapController(
                     MapController.Builder().apply {
                         setMapActionStrip(
-                            parseMapActions(
-                                context, mapButtons, getRootMapTemplateConfig()?.hideControls
-                            )
+                            parseMapActions(context, mapButtons, rootConfig?.hideControls)
                         ).build()
                         // the map behind the content belongs to the root MapTemplate, so pan mode is
                         // reported there, like CarPlay does for a panel on the root map template
@@ -1033,11 +1059,9 @@ object Parser {
                     }.build()
                 )
             }
-            mapConfig.headerActions?.let { headerActions ->
+            headerActions?.let { headerActions ->
                 setActionStrip(
-                    parseMapHeaderActions(
-                        context, headerActions, getRootMapTemplateConfig()?.hideControls
-                    )
+                    parseMapHeaderActions(context, headerActions, rootConfig?.hideControls)
                 )
             }
         }.build()

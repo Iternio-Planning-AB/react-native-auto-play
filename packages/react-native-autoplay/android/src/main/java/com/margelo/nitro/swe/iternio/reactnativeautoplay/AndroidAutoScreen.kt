@@ -16,6 +16,7 @@ import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.InformationTem
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.ListTemplate
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.MapTemplate
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.MessageTemplate
+import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.Parser
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.SearchTemplate
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.SectionedItemTemplate
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.SignInTemplate
@@ -149,6 +150,30 @@ class AndroidAutoScreen(
         fun invalidateScreens() {
             for (screen in screens) {
                 screen.value.applyConfigUpdate(true)
+            }
+        }
+
+        /**
+         * rebuilds every screen shown with a `mapConfig` that reads the given root map
+         * template controls at parse time, after the root `MapTemplate` changed them. Covered
+         * screens need this too, since `onGetTemplate()` hands out the cached template when they
+         * are revealed again; their `invalidate()` is a no-op until they are started.
+         * must run on the TemplateUpdateQueue
+         */
+        fun refreshMapContentScreens(
+            mapButtons: Boolean = false,
+            headerActions: Boolean = false,
+            hideControls: Boolean = false
+        ) {
+            screens.forEach { (key, screen) ->
+                val mapConfig = Parser.getMapConfig(AndroidAutoTemplate.getConfig(key))
+                    ?: return@forEach
+                val affected = hideControls ||
+                    (mapButtons && mapConfig.keepRootMapButtons == true) ||
+                    (headerActions && mapConfig.keepRootHeaderActions == true)
+                if (affected) {
+                    screen.applyConfigUpdate(invalidate = true)
+                }
             }
         }
 

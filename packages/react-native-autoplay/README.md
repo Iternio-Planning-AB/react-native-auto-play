@@ -761,7 +761,7 @@ Below is a concise overview of the most important props per template. Optional p
 | `component` | `React.ComponentType<RootComponentInitialProps>` | ✅ | React component to render on the map surface. |
 | `onStopNavigation` | `(template: MapTemplate) => void` | ✅ | Called when navigation is stopped by the system. Not called when the car disconnects — listen for `didDisconnect` instead. |
 | `headerActions` | `MapHeaderActions<MapTemplate>` | ❌ | Top action strip. See **Header Actions** below. |
-| `mapButtons` | `MapButtons<MapTemplate>` | ❌ | 1–4 map buttons shown on the map. To get working gestures on the MapTemplate running on Android Auto you have to add a `MapPanButton`. While a template with `mapConfig` is shown, it needs its own pan button in `mapConfig.mapButtons`; the gestures then still go to this MapTemplate's `onDidPan`/`onClick`/zoom callbacks. |
+| `mapButtons` | `MapButtons<MapTemplate>` | ❌ | 1–4 map buttons shown on the map. To get working gestures on the MapTemplate running on Android Auto you have to add a `MapPanButton`. While a template with `mapConfig` is shown, it needs its own pan button in `mapConfig.mapButtons` (or `mapConfig.keepRootMapButtons: true` to show this template's buttons); the gestures then still go to this MapTemplate's `onDidPan`/`onClick`/zoom callbacks. |
 | `visibleTravelEstimate` | `'first'` `'last'` | ❌ | Which travel estimate to display. |
 | `hideControls` | `'all'` `'header'` `'none'` | ❌ | Which map controls auto-hide when the map is idle. Default `'all'`. See **Map control visibility** below. |
 | `optionsPanel` | `OptionsPanelConfig<MapTemplate>` | ❌ | **iOS 27+ only, no-op on Android.** Panel shown when tapping the ellipsis button next to the travel estimates during active navigation. See **Options Panel** below. |
@@ -908,7 +908,7 @@ const mapTemplate = new MapTemplate({ component: MapScreen, onStopNavigation, hi
 mapTemplate.setHideControls('none');
 ```
 
-- **Android:** applied with `Action.FLAG_IS_PERSISTENT` on every affected action, which requires Car API 5 — older hosts keep hiding all controls. A per-action `flags` value on a header action is kept and combined with it. The root's setting also applies to templates shown with `mapConfig` and to the trip selector's map buttons; a change made while one of those is shown applies the next time it updates. `Persistent` does not make a pan button appear on hosts that normally leave it out.
+- **Android:** applied with `Action.FLAG_IS_PERSISTENT` on every affected action, which requires Car API 5 — older hosts keep hiding all controls. A per-action `flags` value on a header action is kept and combined with it. The root's setting also applies to templates shown with `mapConfig` and to the trip selector's map buttons. Templates shown with `mapConfig` pick up a change right away, the trip selector the next time it updates. `Persistent` does not make a pan button appear on hosts that normally leave it out.
 - **iOS:** maps to `CPMapTemplate.automaticallyHidesNavigationBar` / `hidesButtonsWithNavigationBar`. While a template with `mapConfig` is shown (iOS 27+) or the trip selector is open, all controls stay visible so the panel doesn't move under the user's finger; the setting is restored when it closes.
 
 ### Header Actions (Important)
@@ -1172,8 +1172,8 @@ Options that only one platform supports sit in `mapConfig.android` and `mapConfi
 
 ```ts
 mapConfig: {
-  mapButtons,                    // both platforms
-  android: { headerActions },    // action strip of the MapWithContentTemplate
+  mapButtons,                    // both platforms, or keepRootMapButtons: true
+  android: { headerActions },    // action strip of the MapWithContentTemplate, or keepRootHeaderActions: true
   ios: { showCloseButton, primaryAction, secondaryAction }, // actions: ListTemplate, GridTemplate, SectionedItemTemplate only
 }
 ```
@@ -1185,6 +1185,21 @@ new ListTemplate({
   mapConfig: {},
 }).push();
 ```
+
+#### Keeping the root map's controls
+
+By default the template on the map brings its own map buttons and header actions, and leaving them out shows none. Set `keepRootMapButtons: true` and/or `keepRootHeaderActions: true` to show the root `MapTemplate`'s instead. They stay up to date when the root changes them (`setMapButtons`, `setHeaderActions`) while the template is shown, also while it's covered by another pushed template. Each control comes from one place: `mapButtons` with `keepRootMapButtons`, or `android.headerActions` with `keepRootHeaderActions`, is a type error. The two flags are independent, so a template can keep the root's map buttons and bring its own header.
+
+```ts
+new ListTemplate({
+  title: { text: 'Destinations' },
+  sections,
+  mapConfig: { keepRootMapButtons: true, keepRootHeaderActions: true },
+}).push();
+```
+
+- **Android:** the root's `mapButtons` and `headerActions` fill the `MapWithContentTemplate`'s map controller and action strip. The template's own `headerActions.android` is the content header and is unaffected.
+- **iOS 27+:** the panel shows the root's map buttons and nav bar. With `keepRootHeaderActions`, the template's own `headerActions.ios` are ignored while it's a panel. Below iOS 27 the template is shown full screen without a map, so its own `headerActions.ios` still apply there.
 
 #### Android
 
@@ -1214,7 +1229,7 @@ new ListTemplate({
 
 **Things that behave differently in panel mode:**
 
--   **`headerActions`/`mapButtons` ownership**: while a panel is shown, it takes over the root map template's bar buttons and floating map buttons — using the panel template's **own** `headerActions`/`mapConfig.mapButtons`, not `mapConfig.android.headerActions` (Android only, since there's no separate header for the map behind a panel). The map template's own buttons are restored automatically once the panel is popped.
+-   **`headerActions`/`mapButtons` ownership**: while a panel is shown, it takes over the root map template's bar buttons and floating map buttons — using the panel template's **own** `headerActions`/`mapConfig.mapButtons` (or the root's with `keepRootHeaderActions`/`keepRootMapButtons`, see above), not `mapConfig.android.headerActions` (Android only, since there's no separate header for the map behind a panel). The map template's own buttons are restored automatically once the panel is popped.
 -   **The first panel must provide its own way to be closed**: CarPlay's native close button (✕) is hidden by default. Tapping ✕ on the topmost panel doesn't just pop that one panel — it discards the *entire* panel stack down to the map, covered panels included — but `CPMapPanelDelegate.panelDidHide` only ever fires once, for the topmost panel. This library would have no callback at all for the covered panels CarPlay silently destroyed underneath it: they'd stay tracked forever, `onPopped` would never fire for them, and their listeners/native templates would leak. The back chevron doesn't have this problem — it only ever pops one level, always the topmost panel — so it's left enabled: once a second panel is pushed, CarPlay shows it automatically to return to the first, and it isn't customizable. The first panel in the stack gets no such control, though, so it needs its own way out:
     -   `mapConfig.ios.showCloseButton: true` shows ✕ on it, and closing it pops the template like `popTemplate()` does. **This only works on the first panel in the stack** — it is ignored on any panel pushed on top of another panel. The first panel is only visible while it is the only panel, so its ✕ can never take covered panels down with it.
     -   `headerActions.ios.backButton` (supported by all panel-capable templates, including `MessageTemplate` once `mapConfig` is set), or something inside the panel's own content (a list item, or `MessageTemplate`'s required `actions.ios[0]` `TextButton`) that calls `popTemplate()`/`popToRootTemplate()`.

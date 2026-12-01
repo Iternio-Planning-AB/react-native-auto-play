@@ -288,6 +288,7 @@ const mapHeaderActions: MapTemplateConfig['headerActions'] = {
       onPress: () =>
         AutoListTemplate.getTemplate({
           mapConfig: {
+            keepRootMapButtons: true,
             android: {
               headerActions: [
                 {
@@ -331,9 +332,10 @@ const mapHeaderActions: MapTemplateConfig['headerActions'] = {
         onPress: () =>
           AutoListTemplate.getTemplate({
             mapConfig: {
-              mapButtons: [
-                { type: 'custom', image: { type: 'glyph', name: 'bolt' }, onPress: () => {} },
-              ],
+              keepRootMapButtons: true,
+              ios: {
+                showCloseButton: true,
+              },
             },
           }).push(),
       },
