@@ -7,6 +7,7 @@ import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.AndroidAutoTem
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.MapTemplate
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.RoutePreviewTemplate
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.TripPreviewTemplate
+import com.margelo.nitro.swe.iternio.reactnativeautoplay.utils.AlertNotification
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.utils.TemplateUpdateQueue
 
 class HybridMapTemplate : HybridMapTemplateSpec() {
@@ -29,12 +30,16 @@ class HybridMapTemplate : HybridMapTemplateSpec() {
     ) {
         val alertConfig = alert.copy(onDidDismiss = { reason ->
             navigationAlert = null
+            AlertNotification.onAlertDismissed(alert.id.toInt())
             alert.onDidDismiss?.let { it(reason) }
         })
         val template = AndroidAutoTemplate.getTemplate<MapTemplate>(templateId)
         if (template.showAlert(alertConfig)) {
             navigationAlert = alertConfig
             navigationAlertShownAt = SystemClock.elapsedRealtime()
+            AlertNotification.onAlertShown(
+                template.context, alertConfig, navigationAlertShownAt, isUpdate = false
+            )
         }
     }
 
@@ -54,7 +59,14 @@ class HybridMapTemplate : HybridMapTemplateSpec() {
             }
             val navigationAlert = it.copy(title = title, subtitle = subtitle, durationMs = durationMs)
             val template = AndroidAutoTemplate.getTemplate<MapTemplate>(templateId)
-            template.showAlert(navigationAlert)
+            if (template.showAlert(navigationAlert)) {
+                AlertNotification.onAlertShown(
+                    template.context,
+                    it.copy(title = title, subtitle = subtitle),
+                    navigationAlertShownAt,
+                    isUpdate = true
+                )
+            }
         }
     }
 

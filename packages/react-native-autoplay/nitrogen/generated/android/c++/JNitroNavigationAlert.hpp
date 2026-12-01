@@ -78,6 +78,8 @@ namespace margelo::nitro::swe::iternio::reactnativeautoplay {
       jni::local_ref<JFunc_void_AlertDismissalReason::javaobject> onDidDismiss = this->getFieldValue(fieldOnDidDismiss);
       static const auto fieldPriority = clazz->getField<double>("priority");
       double priority = this->getFieldValue(fieldPriority);
+      static const auto fieldShouldShowNotificationWhenBackgrounded = clazz->getField<jni::JBoolean>("shouldShowNotificationWhenBackgrounded");
+      jni::local_ref<jni::JBoolean> shouldShowNotificationWhenBackgrounded = this->getFieldValue(fieldShouldShowNotificationWhenBackgrounded);
       return NitroNavigationAlert(
         id,
         title->toCpp(),
@@ -104,7 +106,8 @@ namespace margelo::nitro::swe::iternio::reactnativeautoplay {
             return JNICallable<JFunc_void_AlertDismissalReason, void(AlertDismissalReason)>(std::move(onDidDismissRef));
           }
         }()) : std::nullopt,
-        priority
+        priority,
+        shouldShowNotificationWhenBackgrounded != nullptr ? std::make_optional(static_cast<bool>(shouldShowNotificationWhenBackgrounded->value())) : std::nullopt
       );
     }
 
@@ -114,7 +117,7 @@ namespace margelo::nitro::swe::iternio::reactnativeautoplay {
      */
     [[maybe_unused]]
     static jni::local_ref<JNitroNavigationAlert::javaobject> fromCpp(const NitroNavigationAlert& value) {
-      using JSignature = JNitroNavigationAlert(double, jni::alias_ref<JAutoText>, jni::alias_ref<JAutoText>, jni::alias_ref<JVariant_GlyphImage_AssetImage_RemoteImage>, jni::alias_ref<JNavigationAlertAction>, jni::alias_ref<JNavigationAlertAction>, double, jni::alias_ref<JFunc_void::javaobject>, jni::alias_ref<JFunc_void_AlertDismissalReason::javaobject>, double);
+      using JSignature = JNitroNavigationAlert(double, jni::alias_ref<JAutoText>, jni::alias_ref<JAutoText>, jni::alias_ref<JVariant_GlyphImage_AssetImage_RemoteImage>, jni::alias_ref<JNavigationAlertAction>, jni::alias_ref<JNavigationAlertAction>, double, jni::alias_ref<JFunc_void::javaobject>, jni::alias_ref<JFunc_void_AlertDismissalReason::javaobject>, double, jni::alias_ref<jni::JBoolean>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -128,7 +131,8 @@ namespace margelo::nitro::swe::iternio::reactnativeautoplay {
         value.durationMs,
         value.onWillShow.has_value() ? JFunc_void_cxx::fromCpp(value.onWillShow.value()) : nullptr,
         value.onDidDismiss.has_value() ? JFunc_void_AlertDismissalReason_cxx::fromCpp(value.onDidDismiss.value()) : nullptr,
-        value.priority
+        value.priority,
+        value.shouldShowNotificationWhenBackgrounded.has_value() ? jni::JBoolean::valueOf(value.shouldShowNotificationWhenBackgrounded.value()) : nullptr
       );
     }
   };

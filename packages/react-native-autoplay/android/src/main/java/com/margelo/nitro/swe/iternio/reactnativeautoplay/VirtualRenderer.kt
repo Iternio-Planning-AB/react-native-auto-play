@@ -32,6 +32,7 @@ import com.facebook.react.uimanager.UIManagerHelper
 import com.facebook.react.uimanager.common.UIManagerType
 import com.margelo.nitro.NitroModules
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.AndroidAutoTemplate
+import com.margelo.nitro.swe.iternio.reactnativeautoplay.utils.AlertNotification
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.utils.AppInfo
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.utils.Debouncer
 import java.util.concurrent.ConcurrentHashMap
@@ -57,6 +58,13 @@ class VirtualRenderer(
     private var height: Int = 0
     private var width: Int = 0
     private var dpi: Int = 0
+
+    // the stable area of the current surface without a navigation alert's card, empty until the
+    // host reported one, see updateLayoutArea
+    private var layoutArea = Rect()
+
+    // whether the visible area reaches past the stable area, see updateMinimized
+    private var hidesReservedControls = false
 
     private var splashWillDisappear = false
 
@@ -120,6 +128,7 @@ class VirtualRenderer(
                         updateSafeAreaInsets()
                     }
                 }
+                updateLayoutArea(stableArea, visibleArea)
             }
 
             override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
@@ -128,6 +137,8 @@ class VirtualRenderer(
                 minMargin = Int.MAX_VALUE
                 stableArea = Rect(0, 0, 0, 0)
                 visibleArea = Rect(0, 0, 0, 0)
+                layoutArea = Rect()
+                hidesReservedControls = false
 
                 // Not releasing virtualDisplay here, and not relying on this firing at all (unreliable on
                 // some Automotive devices) -- see applySurface/onDraw sweep for where the old display actually gets freed.
@@ -169,6 +180,7 @@ class VirtualRenderer(
             override fun onVisibleAreaChanged(reportedArea: Rect) {
                 val visibleArea = surfaceArea(reportedArea)
                 this.visibleArea = visibleArea
+                updateLayoutArea(stableArea, visibleArea)
                 areaDebouncer.submit {
                     this.minMargin = minMargin.coerceAtMost(
                         minOf(
@@ -182,6 +194,7 @@ class VirtualRenderer(
             override fun onStableAreaChanged(reportedArea: Rect) {
                 val stableArea = surfaceArea(reportedArea)
                 this.stableArea = stableArea
+                updateLayoutArea(stableArea, visibleArea)
                 areaDebouncer.submit {
                     this.minMargin = minMargin.coerceAtMost(
                         minOf(
@@ -318,12 +331,53 @@ class VirtualRenderer(
         scale = BuildConfig.SCALE_FACTOR * virtualScreenDensity
 
         initRenderer(display)
+        updateMinimized()
 
         if (isResize) {
             getWindowInformation(moduleName)?.let {
                 HybridAndroidWindowInformation.emitWindowInformation(moduleName, it)
             }
         }
+    }
+
+    /**
+     * The host draws a navigation alert's card over the left of the stable area and reports the
+     * stable area without it, moving only its left edge. While an alert is active such a change
+     * is kept out of [layoutArea], any other change is a new layout, e.g. a tile swap.
+     */
+    private fun updateLayoutArea(stableArea: Rect, visibleArea: Rect) {
+        hidesReservedControls = !stableArea.isEmpty && visibleArea != stableArea &&
+            visibleArea.contains(stableArea)
+        val isAlertCard = AlertNotification.hasActiveAlert() && !layoutArea.isEmpty &&
+            stableArea.top == layoutArea.top && stableArea.right == layoutArea.right &&
+            stableArea.bottom == layoutArea.bottom && stableArea.left != layoutArea.left
+        if (!isAlertCard) {
+            layoutArea = Rect(stableArea)
+        }
+        updateMinimized()
+    }
+
+    /**
+     * Android Auto renders a template app as minimized, and drops its navigation alerts, in narrow
+     * layouts such as the small split-screen tile. The host does not report that state, so it is
+     * estimated from the width of the stable area, see [MINIMIZED_MAX_STABLE_WIDTH_DP].
+     *
+     * A visible area larger than the stable area means the host keeps room for controls it hides
+     * right now, e.g. the map controls behind an alert's card or an auto-hidden header. The
+     * minimized tile has no such controls, so that layout is not minimized whatever its width.
+     * This covers an alert card that is already drawn in the first stable area of a surface, e.g.
+     * after a tile swap, where [updateLayoutArea] has no earlier area to compare with.
+     */
+    private fun updateMinimized() {
+        // a new surface reports its areas right after, until then the layout is unknown and
+        // e.g. a tile swap would pass through a not minimized state
+        if (isCluster || moduleName != AndroidAutoSession.ROOT_SESSION || layoutArea.isEmpty) {
+            return
+        }
+        val usableWidth = layoutArea.width()
+        val isMinimized = !hidesReservedControls &&
+            usableWidth / virtualScreenDensity < MINIMIZED_MAX_STABLE_WIDTH_DP
+        AlertNotification.onMinimizedChanged(isMinimized)
     }
 
     /**
@@ -654,6 +708,12 @@ class VirtualRenderer(
 
     companion object {
         const val TAG = "VirtualRenderer"
+
+        // stable area widths seen in testing, minimized ones marked: 720p full screen 1090dp, large
+        // tile 670dp, small tile 386dp (minimized); 480p full screen 700dp, split-screen tile
+        // 442dp (minimized); portrait 1250x1562 626dp full screen and in the upper split; 1080p
+        // checked as well
+        private const val MINIMIZED_MAX_STABLE_WIDTH_DP = 600
 
         private val virtualRenderer = ConcurrentHashMap<String, VirtualRenderer>()
 

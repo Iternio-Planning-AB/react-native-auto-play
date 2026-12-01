@@ -143,7 +143,7 @@ const AutoPlayRoot = (props: RootComponentInitialProps) => {
           if (mapTemplate == null) {
             return;
           }
-          const { priority, sameId, cancelPrimary, noTimer } = action.payload;
+          const { priority, sameId, cancelPrimary, noTimer, notification } = action.payload;
           const id = sameId ? SHARED_ALERT_ID : AlertIds[priority];
           const log = (event: string) => {
             console.log(`*** alert ${id} (${priority}) ${event}`);
@@ -165,6 +165,7 @@ const AutoPlayRoot = (props: RootComponentInitialProps) => {
               : { title: 'Dismiss', onPress: () => log('Dismiss pressed') },
             durationMs: noTimer ? ALERT_DURATION_INDEFINITE : 10000,
             priority,
+            shouldShowNotificationWhenBackgrounded: notification,
             onDidDismiss: (reason) => {
               if (timer != null) {
                 clearTimeout(timer);

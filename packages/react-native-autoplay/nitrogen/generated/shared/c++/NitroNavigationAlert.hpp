@@ -68,10 +68,11 @@ namespace margelo::nitro::swe::iternio::reactnativeautoplay {
     std::optional<std::function<void()>> onWillShow     SWIFT_PRIVATE;
     std::optional<std::function<void(AlertDismissalReason /* reason */)>> onDidDismiss     SWIFT_PRIVATE;
     double priority     SWIFT_PRIVATE;
+    std::optional<bool> shouldShowNotificationWhenBackgrounded     SWIFT_PRIVATE;
 
   public:
     NitroNavigationAlert() = default;
-    explicit NitroNavigationAlert(double id, AutoText title, std::optional<AutoText> subtitle, std::optional<std::variant<GlyphImage, AssetImage, RemoteImage>> image, NavigationAlertAction primaryAction, std::optional<NavigationAlertAction> secondaryAction, double durationMs, std::optional<std::function<void()>> onWillShow, std::optional<std::function<void(AlertDismissalReason /* reason */)>> onDidDismiss, double priority): id(id), title(title), subtitle(subtitle), image(image), primaryAction(primaryAction), secondaryAction(secondaryAction), durationMs(durationMs), onWillShow(onWillShow), onDidDismiss(onDidDismiss), priority(priority) {}
+    explicit NitroNavigationAlert(double id, AutoText title, std::optional<AutoText> subtitle, std::optional<std::variant<GlyphImage, AssetImage, RemoteImage>> image, NavigationAlertAction primaryAction, std::optional<NavigationAlertAction> secondaryAction, double durationMs, std::optional<std::function<void()>> onWillShow, std::optional<std::function<void(AlertDismissalReason /* reason */)>> onDidDismiss, double priority, std::optional<bool> shouldShowNotificationWhenBackgrounded): id(id), title(title), subtitle(subtitle), image(image), primaryAction(primaryAction), secondaryAction(secondaryAction), durationMs(durationMs), onWillShow(onWillShow), onDidDismiss(onDidDismiss), priority(priority), shouldShowNotificationWhenBackgrounded(shouldShowNotificationWhenBackgrounded) {}
 
   public:
     // NitroNavigationAlert is not equatable because these properties are not equatable: primaryAction, secondaryAction, onWillShow, onDidDismiss
@@ -96,7 +97,8 @@ namespace margelo::nitro {
         JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "durationMs"))),
         JSIConverter<std::optional<std::function<void()>>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "onWillShow"))),
         JSIConverter<std::optional<std::function<void(margelo::nitro::swe::iternio::reactnativeautoplay::AlertDismissalReason)>>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "onDidDismiss"))),
-        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "priority")))
+        JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "priority"))),
+        JSIConverter<std::optional<bool>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "shouldShowNotificationWhenBackgrounded")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::swe::iternio::reactnativeautoplay::NitroNavigationAlert& arg) {
@@ -111,6 +113,7 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "onWillShow"), JSIConverter<std::optional<std::function<void()>>>::toJSI(runtime, arg.onWillShow));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "onDidDismiss"), JSIConverter<std::optional<std::function<void(margelo::nitro::swe::iternio::reactnativeautoplay::AlertDismissalReason)>>>::toJSI(runtime, arg.onDidDismiss));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "priority"), JSIConverter<double>::toJSI(runtime, arg.priority));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "shouldShowNotificationWhenBackgrounded"), JSIConverter<std::optional<bool>>::toJSI(runtime, arg.shouldShowNotificationWhenBackgrounded));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -131,6 +134,7 @@ namespace margelo::nitro {
       if (!JSIConverter<std::optional<std::function<void()>>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "onWillShow")))) return false;
       if (!JSIConverter<std::optional<std::function<void(margelo::nitro::swe::iternio::reactnativeautoplay::AlertDismissalReason)>>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "onDidDismiss")))) return false;
       if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "priority")))) return false;
+      if (!JSIConverter<std::optional<bool>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "shouldShowNotificationWhenBackgrounded")))) return false;
       return true;
     }
   };

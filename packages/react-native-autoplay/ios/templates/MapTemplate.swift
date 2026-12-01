@@ -349,7 +349,25 @@ class MapTemplate: AutoPlayHeaderProviding,
         _ mapTemplate: CPMapTemplate,
         shouldShowNotificationFor navigationAlert: CPNavigationAlert
     ) -> Bool {
-        return false
+        // CPNavigationAlert has no userInfo, so the flag comes from the config the alert was
+        // presented with. Only answer for the alert the wrapper was created for, in case CarPlay
+        // asks about one that was dismissed or replaced in the meantime
+        guard let wrapper = self.navigationAlert,
+            isSameAlert(wrapper.alert, navigationAlert)
+        else {
+            return false
+        }
+        return wrapper.config.shouldShowNotificationWhenBackgrounded == true
+    }
+
+    /// The instance CarPlay passes is the one presented; the content comparison covers a copy
+    private func isSameAlert(_ presented: CPNavigationAlert, _ other: CPNavigationAlert) -> Bool {
+        if presented === other {
+            return true
+        }
+        return presented.titleVariants == other.titleVariants
+            && presented.subtitleVariants == other.subtitleVariants
+            && presented.duration == other.duration
     }
 
     // MARK: alerts
@@ -362,9 +380,11 @@ class MapTemplate: AutoPlayHeaderProviding,
 
     func mapTemplate(
         _ mapTemplate: CPMapTemplate,
-        didDismiss navigationAlert: CPNavigationAlert,  // this seems to be currentNavigationAlert when an alert is dismissed due to pushing a new one
+        didDismiss navigationAlert: CPNavigationAlert,
         dismissalContext: CPNavigationAlert.DismissalContext
     ) {
+        // showAlert dismisses a visible alert before it presents the next one, and CarPlay calls
+        // this before that dismissal's completion, so the saved alert is the dismissed one
         // Helper to get dismissal reason from context
         let dismissalReason: AlertDismissalReason = {
             switch dismissalContext {

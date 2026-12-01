@@ -37,6 +37,22 @@ export type NavigationAlert = {
    * However if a higher priority alert is sent and a lower priority alert is visible, the lower priority alert will be replaced by the higher priority alert.
    */
   priority: AlertPriority;
+  /**
+   * Show the alert as a notification while the app is not in the foreground of the car screen.
+   *
+   * CarPlay: returned from `mapTemplate(_:shouldShowNotificationFor:)`, CarPlay decides when
+   * to show the notification. On the CarPlay Dashboard neither the alert nor the notification is
+   * shown.
+   *
+   * Android Auto hides navigation alerts while the app runs in a minimized tile, e.g. the small
+   * split-screen tile, or another app takes the whole screen. With this set, an alert shown while
+   * the app is minimized or not on the car screen is additionally
+   * posted as a notification until the host draws it or it ends: title, subtitle and image only,
+   * tapping it brings the app to the large tile where the alert is shown. An alert the host drew
+   * once is not posted again, e.g. when the app moves to the small tile. Requires the
+   * `POST_NOTIFICATIONS` permission on Android 13+, nothing is posted without it.
+   */
+  shouldShowNotificationWhenBackgrounded?: boolean;
 };
 
 export type NitroNavigationAlert = {
@@ -50,6 +66,7 @@ export type NitroNavigationAlert = {
   onWillShow?: () => void;
   onDidDismiss?: (reason: AlertDismissalReason) => void;
   priority: number;
+  shouldShowNotificationWhenBackgrounded?: boolean;
 };
 
 const convert = (alert: NavigationAlert): NitroNavigationAlert => {

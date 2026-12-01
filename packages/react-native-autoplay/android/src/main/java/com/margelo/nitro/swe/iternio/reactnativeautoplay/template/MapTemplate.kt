@@ -230,7 +230,13 @@ class MapTemplate(
                         AlertCallback.REASON_USER_ACTION -> reportDismissal(AlertDismissalReason.USER)
 
                         AlertCallback.REASON_NOT_SUPPORTED -> {
-                            // we make sure that this can be called on navigation templates already so this should never happen
+                            // The Android Automotive host drops an alert right away while the app
+                            // is not on screen, and sends no onDismiss after it
+                            alertIds.remove(alertConfig.id.toInt())
+                            if (alertIds.isEmpty()) {
+                                alertPriority = 0
+                            }
+                            reportDismissal(AlertDismissalReason.SYSTEM)
                         }
                     }
                 }

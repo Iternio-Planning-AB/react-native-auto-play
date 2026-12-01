@@ -47,13 +47,16 @@ data class NitroNavigationAlert(
   val onDidDismiss: Func_void_AlertDismissalReason?,
   @DoNotStrip
   @Keep
-  val priority: Double
+  val priority: Double,
+  @DoNotStrip
+  @Keep
+  val shouldShowNotificationWhenBackgrounded: Boolean?
 ) {
   /**
    * Create a new instance of NitroNavigationAlert from Kotlin
    */
-  constructor(id: Double, title: AutoText, subtitle: AutoText?, image: Variant_GlyphImage_AssetImage_RemoteImage?, primaryAction: NavigationAlertAction, secondaryAction: NavigationAlertAction?, durationMs: Double, onWillShow: (() -> Unit)?, onDidDismiss: ((reason: AlertDismissalReason) -> Unit)?, priority: Double):
-         this(id, title, subtitle, image, primaryAction, secondaryAction, durationMs, onWillShow?.let { Func_void_java(it) }, onDidDismiss?.let { Func_void_AlertDismissalReason_java(it) }, priority)
+  constructor(id: Double, title: AutoText, subtitle: AutoText?, image: Variant_GlyphImage_AssetImage_RemoteImage?, primaryAction: NavigationAlertAction, secondaryAction: NavigationAlertAction?, durationMs: Double, onWillShow: (() -> Unit)?, onDidDismiss: ((reason: AlertDismissalReason) -> Unit)?, priority: Double, shouldShowNotificationWhenBackgrounded: Boolean?):
+         this(id, title, subtitle, image, primaryAction, secondaryAction, durationMs, onWillShow?.let { Func_void_java(it) }, onDidDismiss?.let { Func_void_AlertDismissalReason_java(it) }, priority, shouldShowNotificationWhenBackgrounded)
 
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
@@ -68,6 +71,7 @@ data class NitroNavigationAlert(
       && Objects.deepEquals(this.onWillShow, other.onWillShow)
       && Objects.deepEquals(this.onDidDismiss, other.onDidDismiss)
       && Objects.deepEquals(this.priority, other.priority)
+      && Objects.deepEquals(this.shouldShowNotificationWhenBackgrounded, other.shouldShowNotificationWhenBackgrounded)
   }
 
   override fun hashCode(): Int {
@@ -81,7 +85,8 @@ data class NitroNavigationAlert(
       durationMs,
       onWillShow,
       onDidDismiss,
-      priority
+      priority,
+      shouldShowNotificationWhenBackgrounded
     ).contentDeepHashCode()
   }
 
@@ -93,8 +98,8 @@ data class NitroNavigationAlert(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(id: Double, title: AutoText, subtitle: AutoText?, image: Variant_GlyphImage_AssetImage_RemoteImage?, primaryAction: NavigationAlertAction, secondaryAction: NavigationAlertAction?, durationMs: Double, onWillShow: Func_void?, onDidDismiss: Func_void_AlertDismissalReason?, priority: Double): NitroNavigationAlert {
-      return NitroNavigationAlert(id, title, subtitle, image, primaryAction, secondaryAction, durationMs, onWillShow, onDidDismiss, priority)
+    private fun fromCpp(id: Double, title: AutoText, subtitle: AutoText?, image: Variant_GlyphImage_AssetImage_RemoteImage?, primaryAction: NavigationAlertAction, secondaryAction: NavigationAlertAction?, durationMs: Double, onWillShow: Func_void?, onDidDismiss: Func_void_AlertDismissalReason?, priority: Double, shouldShowNotificationWhenBackgrounded: Boolean?): NitroNavigationAlert {
+      return NitroNavigationAlert(id, title, subtitle, image, primaryAction, secondaryAction, durationMs, onWillShow, onDidDismiss, priority, shouldShowNotificationWhenBackgrounded)
     }
   }
 }

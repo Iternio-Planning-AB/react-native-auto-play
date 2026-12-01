@@ -18,7 +18,7 @@ public extension NitroNavigationAlert {
   /**
    * Create a new instance of `NitroNavigationAlert`.
    */
-  init(id: Double, title: AutoText, subtitle: AutoText?, image: Variant_GlyphImage_AssetImage_RemoteImage?, primaryAction: NavigationAlertAction, secondaryAction: NavigationAlertAction?, durationMs: Double, onWillShow: (() -> Void)?, onDidDismiss: ((_ reason: AlertDismissalReason) -> Void)?, priority: Double) {
+  init(id: Double, title: AutoText, subtitle: AutoText?, image: Variant_GlyphImage_AssetImage_RemoteImage?, primaryAction: NavigationAlertAction, secondaryAction: NavigationAlertAction?, durationMs: Double, onWillShow: (() -> Void)?, onDidDismiss: ((_ reason: AlertDismissalReason) -> Void)?, priority: Double, shouldShowNotificationWhenBackgrounded: Bool?) {
     self.init(id, title, { () -> bridge.std__optional_AutoText_ in
       if let __unwrappedValue = subtitle {
         return bridge.create_std__optional_AutoText_(__unwrappedValue)
@@ -64,7 +64,13 @@ public extension NitroNavigationAlert {
       } else {
         return .init()
       }
-    }(), priority)
+    }(), priority, { () -> bridge.std__optional_bool_ in
+      if let __unwrappedValue = shouldShowNotificationWhenBackgrounded {
+        return bridge.create_std__optional_bool_(__unwrappedValue)
+      } else {
+        return .init()
+      }
+    }())
   }
 
   @inline(__always)
@@ -161,5 +167,17 @@ public extension NitroNavigationAlert {
   @inline(__always)
   var priority: Double {
     return self.__priority
+  }
+  
+  @inline(__always)
+  var shouldShowNotificationWhenBackgrounded: Bool? {
+    return { () -> Bool? in
+      if bridge.has_value_std__optional_bool_(self.__shouldShowNotificationWhenBackgrounded) {
+        let __unwrapped = bridge.get_std__optional_bool_(self.__shouldShowNotificationWhenBackgrounded)
+        return __unwrapped
+      } else {
+        return nil
+      }
+    }()
   }
 }

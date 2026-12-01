@@ -18,6 +18,7 @@ import com.facebook.react.bridge.LifecycleEventListener
 import com.margelo.nitro.NitroModules
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.AndroidAutoTemplate
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.MapTemplate
+import com.margelo.nitro.swe.iternio.reactnativeautoplay.utils.AlertNotification
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.utils.AppInfo
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.utils.NavigationIntentParser
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.utils.TemplateUpdateQueue
@@ -153,6 +154,9 @@ class AndroidAutoSession(sessionInfo: SessionInfo) :
     }
 
     override fun onNewIntent(intent: Intent) {
+        if (AlertNotification.onNewIntent(intent)) {
+            return
+        }
         handleNavigationIntent(intent)
     }
 
@@ -218,6 +222,12 @@ class AndroidAutoSession(sessionInfo: SessionInfo) :
             HybridAutoPlay.emitRenderState(moduleName, VisibilityState.WILLAPPEAR)
         }
 
+        override fun onStart(owner: LifecycleOwner) {
+            if (isCurrentSession() && moduleName == ROOT_SESSION) {
+                AlertNotification.onVisibilityChanged(true)
+            }
+        }
+
         override fun onResume(owner: LifecycleOwner) {
             if (!isCurrentSession()) {
                 return
@@ -240,6 +250,11 @@ class AndroidAutoSession(sessionInfo: SessionInfo) :
             }
             sessions[moduleName]?.state = VisibilityState.DIDDISAPPEAR
             HybridAutoPlay.emitRenderState(moduleName, VisibilityState.DIDDISAPPEAR)
+            if (moduleName == ROOT_SESSION) {
+                // another app took the whole screen, the host keeps the last screen state for
+                // alerts and the surface reports no change
+                AlertNotification.onVisibilityChanged(false)
+            }
         }
 
         override fun onDestroy(owner: LifecycleOwner) {
@@ -259,6 +274,7 @@ class AndroidAutoSession(sessionInfo: SessionInfo) :
 
             CarHardwareLocationObserver.stop()
             HybridAndroidAutoNavigation.clearPendingNavigationIntent()
+            AlertNotification.clear()
             sessionId?.let { HybridAutoPlay.emit(EventName.DIDDISCONNECT, it) }
         }
     }
