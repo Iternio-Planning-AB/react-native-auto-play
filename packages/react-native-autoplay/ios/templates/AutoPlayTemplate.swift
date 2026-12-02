@@ -38,6 +38,18 @@ class AutoPlayTemplate: NSObject {
         return nil
     }
 
+    /// Whether this panel shows the root map template's current map buttons instead of
+    /// `getPanelMapButtons()` (`mapConfig.keepRootMapButtons`).
+    func getPanelKeepsRootMapButtons() -> Bool {
+        return false
+    }
+
+    /// Whether this panel shows the root map template's current bar buttons instead of
+    /// `getPanelHeaderActions()` (`mapConfig.keepRootHeaderActions`).
+    func getPanelKeepsRootHeaderActions() -> Bool {
+        return false
+    }
+
     /// Whether the template opts into CarPlay's native close button while rendering as a map panel
     /// (see `getPanel()`). Only honored for the bottom panel, see `HybridAutoPlay.pushTemplate`.
     func getPanelShowsCloseButton() -> Bool {

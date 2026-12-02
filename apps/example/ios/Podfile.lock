@@ -1884,7 +1884,7 @@ PODS:
     - React-perflogger (= 0.88.1)
     - React-utils (= 0.88.1)
     - ReactNativeDependencies
-  - ReactNativeAutoPlay (0.10.3):
+  - ReactNativeAutoPlay (0.13.0):
     - hermes-engine
     - NitroModules
     - RCTRequired
@@ -2283,7 +2283,7 @@ SPEC CHECKSUMS:
   ReactAppDependencyProvider: 2dbb2d65f3a487b8a69449f5b1b12b44656d2204
   ReactCodegen: 670bfd7c360cad80ab1451a1a3d163110d8ecc04
   ReactCommon: b63ce798b898ed77c6cfdeb80b18080161f52ed5
-  ReactNativeAutoPlay: 8ead0e73198e4e3c10dbf20eedf0f3dce13db85e
+  ReactNativeAutoPlay: e1aed5453feb8f5f5d5fff4fc19e4c8a780b6e4c
   ReactNativeDependencies: a5164c3ebbe90d992022b5d9cbabbf770a6d7d05
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871
   Yoga: d1c536142c5ff8ec8cd856ab2a7c227a1d875c8e

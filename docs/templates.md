@@ -59,6 +59,16 @@ Stack operations not tied to a single template live on `HybridAutoPlay`: `popTem
   `headerActions` are applied to the **root map template's** nav bar, since CarPlay has no
   separate header behind a panel (`PanelHeaderActions` drops the `ios` key for that
   reason).
+- **`mapConfig.keepRootMapButtons` / `keepRootHeaderActions` are resolved when the template
+  renders, not when it's built.** The root's current controls are read at render time: on iOS
+  in `applyPanelControls` (`AutoPlayMapPanelDelegate.swift`), which every panel apply path goes
+  through, and on Android in `Parser.parseMapWithContentConfig`. Root changes then have to
+  re-render the keeping template. On iOS the root's `_invalidate` already hands off to the top
+  panel, and a revealed panel is applied again in `handlePanelPopped`. On Android,
+  `MapTemplate.setMapActions` / `setTemplateHeaderActions` / `setHideControls` call
+  `AndroidAutoScreen.refreshMapContentScreens`, which rebuilds covered screens too, because
+  `onGetTemplate()` returns the cached template when a screen is revealed. Any new root
+  control that a `mapConfig` template reads needs the same refresh.
 
 ## MapTemplate specifics
 

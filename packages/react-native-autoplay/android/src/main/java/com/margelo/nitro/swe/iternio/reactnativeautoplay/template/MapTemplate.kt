@@ -50,6 +50,7 @@ class MapTemplate(
     private var alertIds: HashSet<Int> = HashSet()
     private var visibleAlertId: Int? = null
     private var reportVisibleAlertDismissedByApp: (() -> Unit)? = null
+
     // alerts are shown and dismissed from the JS thread, the host calls them back on the main thread
     private val alertLock = Any()
 
@@ -124,6 +125,7 @@ class MapTemplate(
 
     override fun setTemplateHeaderActions(headerActions: Array<NitroAction>?) {
         updateConfig { it.copy(headerActions = headerActions) }
+        AndroidAutoScreen.refreshMapContentScreens(headerActions = true)
     }
 
     override fun onWillAppear() {
@@ -149,10 +151,12 @@ class MapTemplate(
 
     fun setMapActions(buttons: Array<NitroMapButton>?) {
         updateConfig { it.copy(mapButtons = buttons) }
+        AndroidAutoScreen.refreshMapContentScreens(mapButtons = true)
     }
 
     fun setHideControls(hideControls: HideControls) {
         updateConfig { it.copy(hideControls = hideControls) }
+        AndroidAutoScreen.refreshMapContentScreens(hideControls = true)
     }
 
     /**

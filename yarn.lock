@@ -1345,7 +1345,7 @@
   integrity sha512-ZXRY4jNvVgSVQ8DL3LTcakaAtXwTVUxE81hslsyD2AtoXW/wVob10HkOJ1X/pAlcI7D+2YoZKg5do8G/w6RYgA==
 
 "@iternio/react-native-auto-play@link:packages/react-native-autoplay":
-  version "0.10.3"
+  version "0.13.0"
   dependencies:
     react-native-uuid "^2.0.3"
 

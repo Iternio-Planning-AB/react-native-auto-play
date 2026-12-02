@@ -1,4 +1,5 @@
 import {
+  Constants,
   type GridButton,
   type SectionedItemSection,
   SectionedItemTemplate,
@@ -68,7 +69,7 @@ const getTemplate = (props?: {
   const template = new SectionedItemTemplate({
     title: { text: 'sectioned items' },
     mapConfig: props?.mapConfig,
-    headerActions: AutoTemplate.headerActions,
+    headerActions: Constants.isIos27OrGreater ? undefined : AutoTemplate.headerActions,
     sections: getSections({ lastPressed: '-', notifications: true }),
     onDidAppear: () => console.log('SectionedItemTemplate onDidAppear', template.id),
     onDidDisappear: () => console.log('SectionedItemTemplate onDidDisappear', template.id),
