@@ -20,6 +20,8 @@ export type AlertOptions = {
   sameId: boolean;
   cancelPrimary: boolean;
   noTimer: boolean;
+  // sets shouldShowNotificationWhenBackgrounded
+  notification: boolean;
 };
 
 export type AlertState = {
