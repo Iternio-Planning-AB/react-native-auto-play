@@ -15,12 +15,19 @@ const convert = <T>(
     return undefined;
   }
 
+  const keepRootMapButtons = mapConfig.keepRootMapButtons === true;
+  const keepRootHeaderActions = mapConfig.keepRootHeaderActions === true;
+
   return {
-    mapButtons: NitroMapButton.convert(template, mapConfig.mapButtons),
+    mapButtons: keepRootMapButtons
+      ? undefined
+      : NitroMapButton.convert(template, mapConfig.mapButtons),
     headerActions:
-      Platform.OS === 'android'
+      Platform.OS === 'android' && !keepRootHeaderActions
         ? NitroActionUtil.convert(template, mapConfig.android?.headerActions)
         : undefined,
+    keepRootMapButtons,
+    keepRootHeaderActions,
   };
 };
 

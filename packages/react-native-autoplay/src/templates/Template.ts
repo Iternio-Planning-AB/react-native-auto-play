@@ -73,6 +73,15 @@ export interface TemplateConfig {
 export interface NitroBaseMapTemplateConfig extends TemplateConfig {
   mapButtons?: Array<NitroMapButton>;
   headerActions?: Array<NitroAction>;
+  /**
+   * only set on a `mapConfig`: show the root map template's map buttons instead of `mapButtons`
+   */
+  keepRootMapButtons?: boolean;
+  /**
+   * only set on a `mapConfig`: show the root map template's header actions instead of
+   * `headerActions` (Android) or the template's own header actions (iOS panel)
+   */
+  keepRootHeaderActions?: boolean;
 }
 
 /**

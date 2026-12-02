@@ -18,7 +18,7 @@ public extension NitroBaseMapTemplateConfig {
   /**
    * Create a new instance of `NitroBaseMapTemplateConfig`.
    */
-  init(mapButtons: [NitroMapButton]?, headerActions: [NitroAction]?, onWillAppear: ((_ animated: Bool?) -> Void)?, onWillDisappear: ((_ animated: Bool?) -> Void)?, onDidAppear: ((_ animated: Bool?) -> Void)?, onDidDisappear: ((_ animated: Bool?) -> Void)?, onPopped: (() -> Void)?, autoDismissMs: Double?) {
+  init(mapButtons: [NitroMapButton]?, headerActions: [NitroAction]?, keepRootMapButtons: Bool?, keepRootHeaderActions: Bool?, onWillAppear: ((_ animated: Bool?) -> Void)?, onWillDisappear: ((_ animated: Bool?) -> Void)?, onDidAppear: ((_ animated: Bool?) -> Void)?, onDidDisappear: ((_ animated: Bool?) -> Void)?, onPopped: (() -> Void)?, autoDismissMs: Double?) {
     self.init({ () -> bridge.std__optional_std__vector_NitroMapButton__ in
       if let __unwrappedValue = mapButtons {
         return bridge.create_std__optional_std__vector_NitroMapButton__({ () -> bridge.std__vector_NitroMapButton_ in
@@ -40,6 +40,18 @@ public extension NitroBaseMapTemplateConfig {
           }
           return __vector
         }())
+      } else {
+        return .init()
+      }
+    }(), { () -> bridge.std__optional_bool_ in
+      if let __unwrappedValue = keepRootMapButtons {
+        return bridge.create_std__optional_bool_(__unwrappedValue)
+      } else {
+        return .init()
+      }
+    }(), { () -> bridge.std__optional_bool_ in
+      if let __unwrappedValue = keepRootHeaderActions {
+        return bridge.create_std__optional_bool_(__unwrappedValue)
       } else {
         return .init()
       }
@@ -115,6 +127,30 @@ public extension NitroBaseMapTemplateConfig {
       if bridge.has_value_std__optional_std__vector_NitroAction__(self.__headerActions) {
         let __unwrapped = bridge.get_std__optional_std__vector_NitroAction__(self.__headerActions)
         return __unwrapped.map({ __item in __item })
+      } else {
+        return nil
+      }
+    }()
+  }
+  
+  @inline(__always)
+  var keepRootMapButtons: Bool? {
+    return { () -> Bool? in
+      if bridge.has_value_std__optional_bool_(self.__keepRootMapButtons) {
+        let __unwrapped = bridge.get_std__optional_bool_(self.__keepRootMapButtons)
+        return __unwrapped
+      } else {
+        return nil
+      }
+    }()
+  }
+  
+  @inline(__always)
+  var keepRootHeaderActions: Bool? {
+    return { () -> Bool? in
+      if bridge.has_value_std__optional_bool_(self.__keepRootHeaderActions) {
+        let __unwrapped = bridge.get_std__optional_bool_(self.__keepRootHeaderActions)
+        return __unwrapped
       } else {
         return nil
       }

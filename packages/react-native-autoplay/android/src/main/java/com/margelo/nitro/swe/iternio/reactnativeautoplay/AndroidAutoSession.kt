@@ -62,6 +62,8 @@ class AndroidAutoSession(sessionInfo: SessionInfo) :
                 onAutoDriveEnabled = null,
                 mapButtons = null,
                 headerActions = arrayOf(action),
+                keepRootMapButtons = null,
+                keepRootHeaderActions = null,
                 defaultGuidanceBackgroundColor = null,
                 panButtonScrollPercentage = null
             )
