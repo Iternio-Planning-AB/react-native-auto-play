@@ -167,46 +167,82 @@ export type MapHeaderActions<T> = {
  */
 export type PanelActionsIos<T> = [TextButton<T>] | [TextButton<T>, ImageButton<T>];
 
+type MapButtonsSource<T> =
+  | {
+      /**
+       * buttons that represent actions on the map, usually on the bottom right corner. Leaving
+       * them out shows no map buttons, set `keepRootMapButtons` to show the root's instead.
+       * @namespace Android - adding a pan button will always make the pan button the first one
+       * @namespace iOS - the pan button can be on any position
+       */
+      mapButtons?: MapButtons<T>;
+      keepRootMapButtons?: never;
+    }
+  | {
+      mapButtons?: never;
+      /**
+       * shows the root `MapTemplate`'s map buttons instead of bringing its own, kept up to date
+       * when the root changes them while this template is shown. Can't be combined with
+       * `mapButtons`.
+       */
+      keepRootMapButtons: true;
+    };
+
+type HeaderActionsSource<T> =
+  | {
+      /**
+       * @namespace Android
+       */
+      android?: {
+        /**
+         * the action strip of the MapWithContentTemplate. There is no iOS equivalent, CarPlay has
+         * no separate header for the map behind a panel, so the template's own `headerActions`
+         * are applied to the root map template's nav bar instead.
+         */
+        headerActions?: HeaderActionsAndroidMap<T>;
+      };
+      keepRootHeaderActions?: never;
+    }
+  | {
+      android?: { headerActions?: never };
+      /**
+       * shows the root `MapTemplate`'s header actions instead of bringing its own, kept up to date
+       * when the root changes them while this template is shown. Can't be combined with
+       * `android.headerActions`.
+       * @namespace iOS - on iOS 27+, while the template is a panel, the root's nav bar is shown
+       * and the template's own `headerActions.ios` are ignored. Below iOS 27 the template is
+       * shown full screen without a map, so its own `headerActions.ios` still apply there.
+       */
+      keepRootHeaderActions: true;
+    };
+
 /**
  * `mapConfig` of `InformationTemplate` and `MessageTemplate`, which show their `actions` on the
  * map instead. A template with `mapConfig` is shown on the map: a MapWithContentTemplate on
  * Android, a CPMapPanel on the root map template on iOS 27+.
+ *
+ * Map buttons and header actions each come either from the template (`mapButtons`,
+ * `android.headerActions`) or from the root `MapTemplate` (`keepRootMapButtons`,
+ * `keepRootHeaderActions`), never both. The flags only accept a literal `true`, so a value
+ * computed as `boolean` doesn't type-check: branch into two literals instead.
  */
-export type MapConfigWithoutActions<T> = {
-  /**
-   * buttons that represent actions on the map, usually on the bottom right corner
-   * @namespace Android - adding a pan button will always make the pan button the first one
-   * @namespace iOS - the pan button can be on any position
-   */
-  mapButtons?: MapButtons<T>;
-
-  /**
-   * @namespace Android
-   */
-  android?: {
+export type MapConfigWithoutActions<T> = MapButtonsSource<T> &
+  HeaderActionsSource<T> & {
     /**
-     * the action strip of the MapWithContentTemplate. There is no iOS equivalent, CarPlay has no
-     * separate header for the map behind a panel, so the template's own `headerActions` are
-     * applied to the root map template's nav bar instead.
+     * ignored below iOS 27, where the template is shown without a map
+     * @namespace iOS
      */
-    headerActions?: HeaderActionsAndroidMap<T>;
+    ios?: {
+      /**
+       * shows CarPlay's native close button, closing it pops the template like `popTemplate()`
+       * does. Only applies to the first template on the map — one pushed on top of another
+       * never shows it, since closing it natively would drop the covered ones without CarPlay
+       * notifying them, leaving their lifecycle callbacks unfired.
+       * @default false
+       */
+      showCloseButton?: boolean;
+    };
   };
-
-  /**
-   * ignored below iOS 27, where the template is shown without a map
-   * @namespace iOS
-   */
-  ios?: {
-    /**
-     * shows CarPlay's native close button, closing it pops the template like `popTemplate()`
-     * does. Only applies to the first template on the map — one pushed on top of another never
-     * shows it, since closing it natively would drop the covered ones without CarPlay notifying
-     * them, leaving their lifecycle callbacks unfired.
-     * @default false
-     */
-    showCloseButton?: boolean;
-  };
-};
 
 /**
  * buttons at the bottom of a template on the map, a secondary action requires a primary one.
@@ -252,6 +288,8 @@ export type MapTemplateConfig = Omit<
   NitroMapTemplateConfig,
   | 'mapButtons'
   | 'headerActions'
+  | 'keepRootMapButtons'
+  | 'keepRootHeaderActions'
   | 'onStopNavigation'
   | 'onAutoDriveEnabled'
   | 'defaultGuidanceBackgroundColor'
@@ -373,8 +411,8 @@ export class MapTemplate extends Template<MapTemplateConfig, MapTemplateConfig['
 
   /**
    * changes which map controls auto-hide, see `hideControls`
-   * @namespace Android - a template shown with `mapConfig` or the trip selector picks up the change
-   * the next time it updates
+   * @namespace Android - a template shown with `mapConfig` picks up the change right away, the
+   * trip selector the next time it updates
    */
   public setHideControls(hideControls: HideControls) {
     return HybridMapTemplate.setTemplateHideControls(this.id, hideControls);
