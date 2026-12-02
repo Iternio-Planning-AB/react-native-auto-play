@@ -2,4 +2,6 @@
 <resources>
     <!-- Shown in the system notification settings; apps override it by defining the same name. -->
     <string name="AutoPlayNotificationChannelName">Android Auto Navigation</string>
+    <!-- Shown in the system notification settings; apps override it by defining the same name. -->
+    <string name="AutoPlayAlertNotificationChannelName">Android Auto Alerts</string>
 </resources>

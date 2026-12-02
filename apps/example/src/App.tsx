@@ -7,11 +7,26 @@ import {
 } from '@iternio/react-native-auto-play';
 import { Buffer } from 'buffer';
 import { useEffect, useState } from 'react';
-import { Button, Platform, StatusBar, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import {
+  Button,
+  PermissionsAndroid,
+  Platform,
+  StatusBar,
+  StyleSheet,
+  Switch,
+  Text,
+  useColorScheme,
+  View,
+} from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AutoTrip } from './config/AutoTrip';
 import { playPCM } from './PCMPlayer';
-import { actionDismissAlert, actionShowAlert, clearAlertLog } from './state/alertSlice';
+import {
+  actionDismissAlert,
+  actionShowAlert,
+  addAlertLog,
+  clearAlertLog,
+} from './state/alertSlice';
 import { setRecording } from './state/audioSlice';
 import { actionStartNavigation, actionStopNavigation } from './state/navigationSlice';
 import { useAppSelector, useAppStore } from './state/store';
@@ -37,6 +52,23 @@ function App() {
   );
 }
 
+function Toggle({
+  label,
+  value,
+  onValueChange,
+}: {
+  label: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+}) {
+  return (
+    <View style={styles.toggleRow}>
+      <Text>{label}</Text>
+      <Switch value={value} onValueChange={onValueChange} />
+    </View>
+  );
+}
+
 function AppContent() {
   const { dispatch, getState } = useAppStore();
 
@@ -49,6 +81,7 @@ function AppContent() {
   const [sameAlertId, setSameAlertId] = useState(false);
   const [alertCancelPrimary, setAlertCancelPrimary] = useState(false);
   const [alertHasTimer, setAlertHasTimer] = useState(true);
+  const [alertNotification, setAlertNotification] = useState(false);
   const alertLog = useAppSelector((state) => state.alert.log);
 
   const showAlert = (priority: AlertPriority) =>
@@ -58,8 +91,22 @@ function AppContent() {
         sameId: sameAlertId,
         cancelPrimary: alertCancelPrimary,
         noTimer: !alertHasTimer,
+        notification: alertNotification,
       })
     );
+
+  const setAlertNotificationEnabled = async (enabled: boolean) => {
+    // the Android Auto fallback is a phone notification, which needs the permission on 13+
+    if (enabled && Platform.OS === 'android' && Platform.Version >= 33) {
+      const result = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+      );
+      if (result !== PermissionsAndroid.RESULTS.GRANTED) {
+        dispatch(addAlertLog('POST_NOTIFICATIONS not granted, no notification fallback'));
+      }
+    }
+    setAlertNotification(enabled);
+  };
 
   useEffect(() => {
     const listeners: Array<CleanupCallback> = [];
@@ -116,20 +163,18 @@ function AppContent() {
           <Button title="high prio" onPress={() => showAlert('high')} />
           <Button title="dismiss" onPress={() => dispatch(actionDismissAlert())} />
         </View>
-        <View style={styles.buttonRow}>
-          <Button
-            title={`id: ${sameAlertId ? 'shared' : 'per prio'}`}
-            onPress={() => setSameAlertId((p) => !p)}
-          />
-          <Button
-            title={`primary: ${alertCancelPrimary ? 'dismiss' : 'ok'}`}
-            onPress={() => setAlertCancelPrimary((p) => !p)}
-          />
-          <Button
-            title={`timer: ${alertHasTimer ? 'on' : 'off'}`}
-            onPress={() => setAlertHasTimer((p) => !p)}
-          />
-        </View>
+        <Toggle label="shared id" value={sameAlertId} onValueChange={setSameAlertId} />
+        <Toggle
+          label="dismiss as primary action"
+          value={alertCancelPrimary}
+          onValueChange={setAlertCancelPrimary}
+        />
+        <Toggle label="timer" value={alertHasTimer} onValueChange={setAlertHasTimer} />
+        <Toggle
+          label="notification when backgrounded"
+          value={alertNotification}
+          onValueChange={(value) => void setAlertNotificationEnabled(value)}
+        />
         {alertLog.map((entry, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: the log only grows at its end
           <Text key={index} style={styles.alertLog}>
@@ -188,12 +233,20 @@ function AppContent() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
-    margin: 8,
+    // grey, so the white knob of a switch that is off stands out
+    backgroundColor: '#e5e5ea',
+    padding: 8,
   },
   alertLog: {
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     fontSize: 11,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    minHeight: 48,
+    paddingVertical: 4,
   },
   buttonRow: {
     flexDirection: 'row',

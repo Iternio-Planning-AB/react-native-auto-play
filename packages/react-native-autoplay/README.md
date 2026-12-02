@@ -1086,7 +1086,10 @@ Map-specific callbacks live on `MapTemplateConfig`:
 `mapTemplate.showAlert(alert)` shows an alert with a `primaryAction` and an optional
 `secondaryAction`; `updateAlert` changes its title and subtitle and `dismissAlert` removes it.
 `onDidDismiss(reason)` reports `timeout`, `user` (an action or the close button) or `system` (the app
-dismissed it, or another alert replaced it).
+dismissed it, another alert replaced it, or the host dropped it).
+
+Android Automotive drops an alert shown while the app is not on the screen: it is never drawn,
+also not once the app is back, and `onDidDismiss` reports `system` right away.
 
 Both platforms draw the countdown on the primary action, so make that the action that stands for
 doing nothing, e.g. a Dismiss button. When the alert times out no action is pressed and
@@ -1097,6 +1100,35 @@ the primary action, though (17.8 on one phone): its `onPress` then runs and `onD
 A primary action with `style: 'cancel'` is drawn plain and the secondary action highlighted, as
 CarPlay does with any `cancel` action. Otherwise Android Auto highlights nothing. As a best
 practice, don't give both actions the same style.
+
+**Android Auto drops navigation alerts while the app is minimized**, e.g. in the small
+split-screen tile: the host only draws them while the app is full screen or in the large tile. Set
+`shouldShowNotificationWhenBackgrounded: true` on an alert to have it posted as a notification
+instead while it is active and the app is minimized, or not on the car screen at all because
+another app is in full screen. The notification shows the title, subtitle
+and image, no actions; tapping it swaps the app into the large tile, where the host draws the
+alert again. It is removed when the alert is dismissed or times out, when the host shows the app
+full size again, and when the session ends. An alert the user has already seen, because the host drew
+it in full screen or in the large tile, is not posted again, e.g. after a tile swap; showing it
+again with `showAlert` counts as a new alert. Use it for information that does not need an
+answer, e.g. a faster route or a speed camera ahead.
+
+-   The host does not report the minimized state, the library estimates it from the width of the
+    map surface's stable area: below 600dp counts as minimized. In testing that area was, for
+    example, 1090dp full screen, 670dp in the large tile and 386dp in the small tile on a 720p
+    head unit, and 700dp full screen and 442dp in the split-screen tile on 480p; portrait screens
+    keep the full width in split screen. The space the host's alert card takes is not counted.
+-   It is a phone notification: the host app has to hold `POST_NOTIFICATIONS` on Android 13+
+    (declare it and request it at runtime), nothing is posted without it. On the phone it goes
+    to an `IMPORTANCE_MIN` channel, so it is listed silently there only; override the channel
+    name with a string resource named `AutoPlayAlertNotificationChannelName`.
+-   Distance and duration placeholders in the title and subtitle are formatted as plain text.
+-   Ignored on Android Automotive, which drops such alerts instead, see above.
+
+On CarPlay the flag is the answer to `mapTemplate(_:shouldShowNotificationFor:)`: with it set,
+CarPlay shows the alert as a notification while the app is in the background, when and how it
+decides. While the app is shown on the CarPlay Dashboard, CarPlay shows neither the alert nor the
+notification, and CarPlay offers no API to change that.
 
 #### AutoPlayCluster listeners (instrument cluster)
 
