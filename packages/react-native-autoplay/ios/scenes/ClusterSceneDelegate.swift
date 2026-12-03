@@ -117,11 +117,16 @@ class ClusterSceneDelegate: AutoPlayScene,
         // Stop the surface here though: disconnect() stops it through self.window, which is
         // already nil by then, so the React root stayed mounted and never ran its cleanup. A
         // window that comes back gets a fresh root view from initRootView.
-        SceneStore.setClusterWindowConnected(clusterId: clusterId, connected: false)
         NitroSurface.stop(instrumentClusterWindow.rootViewController?.view)
         /// initRootView keeps a root view controller that is already on the window, so the stopped
         /// one must not survive in case CarPlay hands the same window back on reconnect
         instrumentClusterWindow.rootViewController = nil
+        // The hop above can let a didConnect for a new window run first; the old window's late
+        // disconnect must then not clear the new window or report the cluster as windowless.
+        if let currentWindow = self.window, currentWindow !== instrumentClusterWindow {
+            return
+        }
+        SceneStore.setClusterWindowConnected(clusterId: clusterId, connected: false)
         self.window = nil
         HybridCluster.emit(
             event: .diddisconnectfromwindow,

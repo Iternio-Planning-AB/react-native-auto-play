@@ -119,6 +119,14 @@ produce no error message at all.
   `NSLock` plus a private `withLock` / `withListenersLock` helper — see `HybridAutoPlay`,
   `HybridCluster`, `HybridCarPlayDashboard`, `SceneStore`, `TemplateStore`, `SymbolFont`,
   and `VoiceInputManager.ResultBox` for the original.
+- **Exception: CarPlay can call a delegate from its own XPC queue.** On a dropped car
+  connection (cable pulled) `CPInstrumentClusterControllerDelegate` and the cluster scene's
+  `didDisconnectInstrumentClusterController` arrive off the main thread. Touching UIKit
+  there (e.g. clearing a `rootViewController`) traps Swift's `@MainActor` isolation check, so
+  `ClusterSceneDelegate` guards with `Thread.isMainThread` and re-dispatches to main. The hop
+  reorders callbacks: a deferred disconnect can land after a later `didConnect` or after
+  `didDisconnect`, so the re-dispatched handler must check it still applies to the current
+  window. Use the same guard in any CarPlay delegate that touches UIKit or scene state.
 - **Always snapshot listeners under the lock and invoke the callbacks outside it.**
   Callbacks run JS and can re-enter: `TemplateStore.removeTemplate` → `onPopped` →
   `VoiceInputTemplate.onDidDisappear` → `removeTemplate`.
