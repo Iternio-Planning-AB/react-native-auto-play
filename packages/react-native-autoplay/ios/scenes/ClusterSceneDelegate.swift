@@ -44,6 +44,15 @@ class ClusterSceneDelegate: AutoPlayScene,
         didDisconnectInstrumentClusterController instrumentClusterController:
             CPInstrumentClusterController
     ) {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async {
+                self.templateApplicationInstrumentClusterScene(
+                    templateApplicationInstrumentClusterScene,
+                    didDisconnectInstrumentClusterController: instrumentClusterController
+                )
+            }
+            return
+        }
         SceneStore.setClusterWindowConnected(clusterId: clusterId, connected: false)
         disconnect()
         HybridCluster.emit(event: .diddisconnect, clusterId: clusterId)
@@ -95,6 +104,15 @@ class ClusterSceneDelegate: AutoPlayScene,
     func instrumentClusterControllerDidDisconnectWindow(
         _ instrumentClusterWindow: UIWindow
     ) {
+        // When the car connection drops (cable pulled), CarPlay delivers this from its XPC queue.
+        // Clearing the root view controller there makes UIKit ask the @MainActor app delegate
+        // for orientations, and Swift's isolation check traps.
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async {
+                self.instrumentClusterControllerDidDisconnectWindow(instrumentClusterWindow)
+            }
+            return
+        }
         // only the window disconnected but it could come back so do not call disconnect in here
         // Stop the surface here though: disconnect() stops it through self.window, which is
         // already nil by then, so the React root stayed mounted and never ran its cleanup. A
