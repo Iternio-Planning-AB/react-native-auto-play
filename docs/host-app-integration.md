@@ -119,16 +119,14 @@ produce no error message at all.
   `NSLock` plus a private `withLock` / `withListenersLock` helper — see `HybridAutoPlay`,
   `HybridCluster`, `HybridCarPlayDashboard`, `SceneStore`, `TemplateStore`, `SymbolFont`,
   and `VoiceInputManager.ResultBox` for the original.
-- **Exception: CarPlay can call a delegate from its own XPC queue.** On a dropped car
-  connection (cable pulled) `CPInstrumentClusterControllerDelegate` and the cluster scene's
-  `didDisconnectInstrumentClusterController` arrive off the main thread. Touching UIKit
-  there (e.g. clearing a `rootViewController`) traps Swift's `@MainActor` isolation check, so
-  `ClusterSceneDelegate` guards with `Thread.isMainThread`. The window disconnect simply
-  ignores the off-main calls: `_invalidate` calls it two or three times per cable pull, from
-  the XPC queue and once on main, and the main one does the cleanup. The scene disconnect
-  re-dispatches to main instead, since it was not observed to repeat. Don't re-dispatch the
-  window disconnect: a deferred call can land after a later connect and tear down the live
-  window. Use the same guard in any CarPlay delegate that touches UIKit or scene state.
+- **Exception: `CPInstrumentClusterControllerDelegate` can be called from CarPlay's XPC
+  queue.** Unlike the scene delegates, which the SDK declares main-actor, it has no thread
+  annotation. On a dropped car connection `_invalidate` calls
+  `instrumentClusterControllerDidDisconnectWindow` two or three times for the same window,
+  from the XPC queue and once on main, in varying order. Touching UIKit off main (e.g.
+  clearing a `rootViewController`) traps Swift's `@MainActor` isolation check, so the window
+  disconnect ignores the off-main calls and the main one does the cleanup. Don't re-dispatch
+  them instead: a deferred call can land after a later connect and tear down the live window.
 - **A cluster mode switch (map ↔ navigation app) connects a new window without disconnecting
   the old one**, and the old window never gets a disconnect later either, so
   `instrumentClusterControllerDidConnect` stops the previous window's React root itself.

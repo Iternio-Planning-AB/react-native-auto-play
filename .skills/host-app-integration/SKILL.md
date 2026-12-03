@@ -37,9 +37,8 @@ The highlights, so you know what you're looking for:
    thread. Plain `throws` hybrid methods (`createXTemplate`, every `addListener*`) run on
    the JS thread, so shared mutable state needs the `NSLock` + `withLock` convention, and
    listener callbacks must be invoked outside the lock because they can re-enter.
-   CarPlay can also deliver cluster delegate callbacks on an XPC queue when the car
-   connection drops; the window disconnect ignores those and handles only its main-thread
-   call, the scene disconnect hops to main.
+   CarPlay can also call the cluster window disconnect on an XPC queue when the car
+   connection drops; it ignores those calls and handles only its main-thread one.
 5. `fix-prefab.gradle` and the ProGuard `-keep` rule for the nitro package are both
    load-bearing. Don't remove either.
 

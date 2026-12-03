@@ -44,15 +44,6 @@ class ClusterSceneDelegate: AutoPlayScene,
         didDisconnectInstrumentClusterController instrumentClusterController:
             CPInstrumentClusterController
     ) {
-        guard Thread.isMainThread else {
-            DispatchQueue.main.async {
-                self.templateApplicationInstrumentClusterScene(
-                    templateApplicationInstrumentClusterScene,
-                    didDisconnectInstrumentClusterController: instrumentClusterController
-                )
-            }
-            return
-        }
         SceneStore.setClusterWindowConnected(clusterId: clusterId, connected: false)
         disconnect()
         HybridCluster.emit(event: .diddisconnect, clusterId: clusterId)
