@@ -63,7 +63,10 @@ produce no error message at all.
   - The first scene to connect creates the React host and fixes its launch options. When
     CarPlay cold-starts the app, the phone's URL never reaches React Native's own
     `getInitialURL`, which is why `NitroLinkingManager` and `RCTLinkingManager+Custom.mm`
-    stay. The phone's root view controller is created once and reused on scene reconnect.
+    stay. The phone's root view controller is created once and moved to each new phone
+    window, read from the window that currently hosts it (`_hostWindow` in
+    `AutoPlayReactHost.mm`), never cached: expo-updates replaces it once it has picked a
+    bundle, so a cached one can be its launch-screen placeholder.
   - `NitroLinkingManager` forwards links through `RCTLinkingManager`'s **scene** entry points
     (`scene:openURLContexts:`, `scene:continueUserActivity:`). Since react-native 0.88 its app
     delegate entry points return `NO` for scene based apps, which silently dropped every link
