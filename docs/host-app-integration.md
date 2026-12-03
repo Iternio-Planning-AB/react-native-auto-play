@@ -123,10 +123,15 @@ produce no error message at all.
   connection (cable pulled) `CPInstrumentClusterControllerDelegate` and the cluster scene's
   `didDisconnectInstrumentClusterController` arrive off the main thread. Touching UIKit
   there (e.g. clearing a `rootViewController`) traps Swift's `@MainActor` isolation check, so
-  `ClusterSceneDelegate` guards with `Thread.isMainThread` and re-dispatches to main. The hop
-  reorders callbacks: a deferred disconnect can land after a later `didConnect` or after
-  `didDisconnect`, so the re-dispatched handler must check it still applies to the current
+  `ClusterSceneDelegate` guards with `Thread.isMainThread`. The window disconnect simply
+  ignores the off-main calls: `_invalidate` calls it two or three times per cable pull, from
+  the XPC queue and once on main, and the main one does the cleanup. The scene disconnect
+  re-dispatches to main instead, since it was not observed to repeat. Don't re-dispatch the
+  window disconnect: a deferred call can land after a later connect and tear down the live
   window. Use the same guard in any CarPlay delegate that touches UIKit or scene state.
+- **A cluster mode switch (map ↔ navigation app) connects a new window without disconnecting
+  the old one**, and the old window never gets a disconnect later either, so
+  `instrumentClusterControllerDidConnect` stops the previous window's React root itself.
 - **Always snapshot listeners under the lock and invoke the callbacks outside it.**
   Callbacks run JS and can re-enter: `TemplateStore.removeTemplate` → `onPopped` →
   `VoiceInputTemplate.onDidDisappear` → `removeTemplate`.

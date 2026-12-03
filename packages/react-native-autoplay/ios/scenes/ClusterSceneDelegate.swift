@@ -17,17 +17,6 @@ class ClusterSceneDelegate: AutoPlayScene,
     var instrumentClusterController: CPInstrumentClusterController?
     var attributedInactiveDescriptionVariants: [NitroAttributedString] = []
 
-    /// Bumped on every window connect. A window disconnect can arrive on CarPlay's XPC queue and
-    /// is handled later on main, so it records the count it saw to detect a reconnect in between.
-    private var windowConnectCount = 0
-    private let windowConnectLock = NSLock()
-
-    private func currentWindowConnectCount() -> Int {
-        windowConnectLock.lock()
-        defer { windowConnectLock.unlock() }
-        return windowConnectCount
-    }
-
     override init() {
         super.init(moduleName: clusterId)
     }
@@ -83,9 +72,12 @@ class ClusterSceneDelegate: AutoPlayScene,
     func instrumentClusterControllerDidConnect(
         _ instrumentClusterWindow: UIWindow
     ) {
-        windowConnectLock.lock()
-        windowConnectCount += 1
-        windowConnectLock.unlock()
+        // Switching the cluster between map and navigation app hands over a new window without
+        // ever disconnecting the old one, so its React root would stay mounted.
+        if let previousWindow = self.window, previousWindow !== instrumentClusterWindow {
+            NitroSurface.stop(previousWindow.rootViewController?.view)
+            previousWindow.rootViewController = nil
+        }
         self.window = instrumentClusterWindow
 
         let isCompassEnabled =
@@ -118,39 +110,28 @@ class ClusterSceneDelegate: AutoPlayScene,
     func instrumentClusterControllerDidDisconnectWindow(
         _ instrumentClusterWindow: UIWindow
     ) {
-        // When the car connection drops (cable pulled), CarPlay delivers this from its XPC queue.
-        // Clearing the root view controller there makes UIKit ask the @MainActor app delegate
-        // for orientations, and Swift's isolation check traps.
-        let connectCount = currentWindowConnectCount()
+        // On a cable pull CarPlay's -[CPInstrumentClusterController _invalidate] calls this up to
+        // three times for the same window: from the XPC error and cancel handlers on its XPC
+        // queue, and once on main. Clearing the root view controller off main makes UIKit ask
+        // the @MainActor app delegate for orientations, and Swift's isolation check traps. So
+        // only the main-thread call is handled; the XPC ones are ignored.
         guard Thread.isMainThread else {
-            DispatchQueue.main.async {
-                self.handleWindowDisconnect(instrumentClusterWindow, connectCount: connectCount)
-            }
             return
         }
-        handleWindowDisconnect(instrumentClusterWindow, connectCount: connectCount)
-    }
-
-    private func handleWindowDisconnect(_ instrumentClusterWindow: UIWindow, connectCount: Int) {
-        // The main-thread hop can let a didConnect run first, with a new window or with this same
-        // one handed back. That window is live, so the late disconnect must not stop its surface,
-        // clear it or report the cluster as windowless; only a replaced old window is cleaned up.
-        if connectCount != currentWindowConnectCount() {
-            if instrumentClusterWindow !== self.window {
-                NitroSurface.stop(instrumentClusterWindow.rootViewController?.view)
-                instrumentClusterWindow.rootViewController = nil
-            }
+        // a window that is no longer current was already cleaned up by a later connect or by
+        // the scene disconnect
+        guard self.window === instrumentClusterWindow else {
             return
         }
         // only the window disconnected but it could come back so do not call disconnect in here
         // Stop the surface here though: disconnect() stops it through self.window, which is
         // already nil by then, so the React root stayed mounted and never ran its cleanup. A
         // window that comes back gets a fresh root view from initRootView.
+        SceneStore.setClusterWindowConnected(clusterId: clusterId, connected: false)
         NitroSurface.stop(instrumentClusterWindow.rootViewController?.view)
         /// initRootView keeps a root view controller that is already on the window, so the stopped
         /// one must not survive in case CarPlay hands the same window back on reconnect
         instrumentClusterWindow.rootViewController = nil
-        SceneStore.setClusterWindowConnected(clusterId: clusterId, connected: false)
         self.window = nil
         HybridCluster.emit(
             event: .diddisconnectfromwindow,
