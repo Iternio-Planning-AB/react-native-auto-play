@@ -984,6 +984,7 @@ This section lists the available listeners and lifecycle callbacks so you can wi
 | --- | --- | --- |
 | `HybridAutoPlay.addListener(event, cb)` | event: `'didConnect'` `'didDisconnect'`, `cb(sessionId)` | Connection changes for the head unit. `sessionId` is the session that connected or disconnected. |
 | `HybridAutoPlay.getCurrentSessionId()` | returns `number \| undefined` | The connected head unit session, `undefined` while disconnected. A new id is assigned on every connect, see [Create the AutoPlay Experience](#2-create-the-autoplay-experience). |
+| `HybridAutoPlay.getCarAppApiLevel()` | returns `number \| undefined` | Android only: the Car App API level of the connected host, `undefined` while disconnected and on iOS. Below level 7 a template with `mapConfig` shows full screen without the map. |
 | `HybridAutoPlay.addListenerRenderState(moduleName, cb)` | `cb(visibility: 'willAppear' \| 'didAppear' \| 'willDisappear' \| 'didDisappear')` | Use `AutoPlayModules.*` or a cluster UUID. |
 | `HybridAndroidAutoNavigation?.addListenerNavigationIntent(cb)` | `cb(intent: NavigationIntent)` | Android-only. Destinations and searches the OS sends, e.g. "Hey Google, navigate to…", see [Navigation intents](#navigation-intents-android-only). For in-app recording use `startVoiceInput` instead. |
 | `HybridAndroidAutoNavigation?.addListenerNavigationAction(cb)` | `cb(action: NavigationAction)` | Android-only. Commands without a destination, e.g. "mute navigation", see [Navigation actions](#navigation-actions-android-only). |

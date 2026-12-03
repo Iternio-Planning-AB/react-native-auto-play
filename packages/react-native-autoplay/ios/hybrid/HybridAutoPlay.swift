@@ -107,6 +107,10 @@ class HybridAutoPlay: HybridAutoPlaySpec {
         return SceneStore.getRootSessionId().map { Double($0) }
     }
 
+    func getCarAppApiLevel() throws -> Double? {
+        return nil
+    }
+
     func isCarServiceRunning() throws -> Bool {
         return SceneStore.isRootModuleConnected()
     }

@@ -16,6 +16,7 @@ namespace margelo::nitro::swe::iternio::reactnativeautoplay {
     registerHybrids(this, [](Prototype& prototype) {
       prototype.registerHybridMethod("addListener", &HybridAutoPlaySpec::addListener);
       prototype.registerHybridMethod("getCurrentSessionId", &HybridAutoPlaySpec::getCurrentSessionId);
+      prototype.registerHybridMethod("getCarAppApiLevel", &HybridAutoPlaySpec::getCarAppApiLevel);
       prototype.registerHybridMethod("addListenerRenderState", &HybridAutoPlaySpec::addListenerRenderState);
       prototype.registerHybridMethod("addListenerCarLocation", &HybridAutoPlaySpec::addListenerCarLocation);
       prototype.registerHybridMethod("setRootTemplate", &HybridAutoPlaySpec::setRootTemplate);
