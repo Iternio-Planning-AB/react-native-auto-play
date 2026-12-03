@@ -63,6 +63,12 @@ class ClusterSceneDelegate: AutoPlayScene,
     func instrumentClusterControllerDidConnect(
         _ instrumentClusterWindow: UIWindow
     ) {
+        // Switching the cluster between map and navigation app hands over a new window without
+        // ever disconnecting the old one, so its React root would stay mounted.
+        if let previousWindow = self.window, previousWindow !== instrumentClusterWindow {
+            NitroSurface.stop(previousWindow.rootViewController?.view)
+            previousWindow.rootViewController = nil
+        }
         self.window = instrumentClusterWindow
 
         let isCompassEnabled =
@@ -95,6 +101,19 @@ class ClusterSceneDelegate: AutoPlayScene,
     func instrumentClusterControllerDidDisconnectWindow(
         _ instrumentClusterWindow: UIWindow
     ) {
+        // On a cable pull CarPlay's -[CPInstrumentClusterController _invalidate] calls this up to
+        // three times for the same window: from the XPC error and cancel handlers on its XPC
+        // queue, and once on main. Clearing the root view controller off main makes UIKit ask
+        // the @MainActor app delegate for orientations, and Swift's isolation check traps. So
+        // only the main-thread call is handled; the XPC ones are ignored.
+        guard Thread.isMainThread else {
+            return
+        }
+        // a window that is no longer current was already cleaned up by a later connect or by
+        // the scene disconnect
+        guard self.window === instrumentClusterWindow else {
+            return
+        }
         // only the window disconnected but it could come back so do not call disconnect in here
         // Stop the surface here though: disconnect() stops it through self.window, which is
         // already nil by then, so the React root stayed mounted and never ran its cleanup. A

@@ -122,6 +122,17 @@ produce no error message at all.
   `NSLock` plus a private `withLock` / `withListenersLock` helper — see `HybridAutoPlay`,
   `HybridCluster`, `HybridCarPlayDashboard`, `SceneStore`, `TemplateStore`, `SymbolFont`,
   and `VoiceInputManager.ResultBox` for the original.
+- **Exception: `CPInstrumentClusterControllerDelegate` can be called from CarPlay's XPC
+  queue.** Unlike the scene delegates, which the SDK declares main-actor, it has no thread
+  annotation. On a dropped car connection `_invalidate` calls
+  `instrumentClusterControllerDidDisconnectWindow` two or three times for the same window,
+  from the XPC queue and once on main, in varying order. Touching UIKit off main (e.g.
+  clearing a `rootViewController`) traps Swift's `@MainActor` isolation check, so the window
+  disconnect ignores the off-main calls and the main one does the cleanup. Don't re-dispatch
+  them instead: a deferred call can land after a later connect and tear down the live window.
+- **A cluster mode switch (map ↔ navigation app) connects a new window without disconnecting
+  the old one**, and the old window never gets a disconnect later either, so
+  `instrumentClusterControllerDidConnect` stops the previous window's React root itself.
 - **Always snapshot listeners under the lock and invoke the callbacks outside it.**
   Callbacks run JS and can re-enter: `TemplateStore.removeTemplate` → `onPopped` →
   `VoiceInputTemplate.onDidDisappear` → `removeTemplate`.
