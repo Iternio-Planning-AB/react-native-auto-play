@@ -17,6 +17,17 @@ class ClusterSceneDelegate: AutoPlayScene,
     var instrumentClusterController: CPInstrumentClusterController?
     var attributedInactiveDescriptionVariants: [NitroAttributedString] = []
 
+    /// Bumped on every window connect. A window disconnect can arrive on CarPlay's XPC queue and
+    /// is handled later on main, so it records the count it saw to detect a reconnect in between.
+    private var windowConnectCount = 0
+    private let windowConnectLock = NSLock()
+
+    private func currentWindowConnectCount() -> Int {
+        windowConnectLock.lock()
+        defer { windowConnectLock.unlock() }
+        return windowConnectCount
+    }
+
     override init() {
         super.init(moduleName: clusterId)
     }
@@ -72,6 +83,9 @@ class ClusterSceneDelegate: AutoPlayScene,
     func instrumentClusterControllerDidConnect(
         _ instrumentClusterWindow: UIWindow
     ) {
+        windowConnectLock.lock()
+        windowConnectCount += 1
+        windowConnectLock.unlock()
         self.window = instrumentClusterWindow
 
         let isCompassEnabled =
@@ -107,9 +121,24 @@ class ClusterSceneDelegate: AutoPlayScene,
         // When the car connection drops (cable pulled), CarPlay delivers this from its XPC queue.
         // Clearing the root view controller there makes UIKit ask the @MainActor app delegate
         // for orientations, and Swift's isolation check traps.
+        let connectCount = currentWindowConnectCount()
         guard Thread.isMainThread else {
             DispatchQueue.main.async {
-                self.instrumentClusterControllerDidDisconnectWindow(instrumentClusterWindow)
+                self.handleWindowDisconnect(instrumentClusterWindow, connectCount: connectCount)
+            }
+            return
+        }
+        handleWindowDisconnect(instrumentClusterWindow, connectCount: connectCount)
+    }
+
+    private func handleWindowDisconnect(_ instrumentClusterWindow: UIWindow, connectCount: Int) {
+        // The main-thread hop can let a didConnect run first, with a new window or with this same
+        // one handed back. That window is live, so the late disconnect must not stop its surface,
+        // clear it or report the cluster as windowless; only a replaced old window is cleaned up.
+        if connectCount != currentWindowConnectCount() {
+            if instrumentClusterWindow !== self.window {
+                NitroSurface.stop(instrumentClusterWindow.rootViewController?.view)
+                instrumentClusterWindow.rootViewController = nil
             }
             return
         }
@@ -121,11 +150,6 @@ class ClusterSceneDelegate: AutoPlayScene,
         /// initRootView keeps a root view controller that is already on the window, so the stopped
         /// one must not survive in case CarPlay hands the same window back on reconnect
         instrumentClusterWindow.rootViewController = nil
-        // The hop above can let a didConnect for a new window run first; the old window's late
-        // disconnect must then not clear the new window or report the cluster as windowless.
-        if let currentWindow = self.window, currentWindow !== instrumentClusterWindow {
-            return
-        }
         SceneStore.setClusterWindowConnected(clusterId: clusterId, connected: false)
         self.window = nil
         HybridCluster.emit(
