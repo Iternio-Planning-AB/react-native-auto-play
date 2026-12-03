@@ -47,9 +47,11 @@ static NSString *const kDefaultMainModuleName = @"main";
   // the factory only keeps a weak reference to its delegate
   id<RCTReactNativeFactoryDelegate> _delegate;
   RCTReactNativeFactory *_factory;
-  UIViewController *_mainRootViewController;
-  // holds the main component when a CarPlay scene starts React Native before the phone scene
-  UIWindow *_launchWindow;
+  // The window holding the main component: a launch window when a CarPlay scene starts React Native
+  // before the phone scene, otherwise the last phone window, kept alive after its scene disconnects.
+  // Its root view controller is read on every handoff instead of being cached, because expo-updates
+  // replaces it (EXDeferredRCTRootView placeholder -> real root view) once it has picked a bundle.
+  UIWindow *_hostWindow;
 }
 
 + (instancetype)shared
@@ -167,37 +169,36 @@ static NSString *const kDefaultMainModuleName = @"main";
 
 - (void)start
 {
-  if (_mainRootViewController != nil) {
+  if (_hostWindow != nil) {
     return;
   }
 
   // what the AppDelegate used to do on launch, the phone scene picks the view controller up later
-  _launchWindow = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
-  [self mirrorWindowToAppDelegate:_launchWindow];
-  [self.factory startReactNativeWithModuleName:self.mainModuleName inWindow:_launchWindow launchOptions:nil];
-  _mainRootViewController = _launchWindow.rootViewController;
+  _hostWindow = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+  [self mirrorWindowToAppDelegate:_hostWindow];
+  [self.factory startReactNativeWithModuleName:self.mainModuleName inWindow:_hostWindow launchOptions:nil];
 }
 
 - (void)startMainInWindow:(UIWindow *)window connectionOptions:(UISceneConnectionOptions *)connectionOptions
 {
+  UIWindow *previous = _hostWindow;
+  _hostWindow = window;
+  // before the handoff, so a root view controller expo-updates sets from now on lands on this window
   [self mirrorWindowToAppDelegate:window];
 
-  if (_launchWindow != nil) {
-    // e.g. expo-system-ui sets the window background while only CarPlay is connected
-    window.backgroundColor = _launchWindow.backgroundColor;
-    _launchWindow = nil;
-  }
-
-  if (_mainRootViewController != nil) {
-    window.rootViewController = _mainRootViewController;
-    [window makeKeyAndVisible];
+  if (previous == nil) {
+    [self.factory startReactNativeWithModuleName:self.mainModuleName
+                                        inWindow:window
+                               connectionOptions:connectionOptions];
     return;
   }
 
-  [self.factory startReactNativeWithModuleName:self.mainModuleName
-                                      inWindow:window
-                             connectionOptions:connectionOptions];
-  _mainRootViewController = window.rootViewController;
+  // e.g. expo-system-ui sets the window background while only CarPlay is connected
+  window.backgroundColor = previous.backgroundColor;
+  UIViewController *rootViewController = previous.rootViewController;
+  previous.rootViewController = nil;
+  window.rootViewController = rootViewController;
+  [window makeKeyAndVisible];
 }
 
 - (UIView *)viewWithModuleName:(NSString *)moduleName initialProperties:(NSDictionary *)initialProperties
