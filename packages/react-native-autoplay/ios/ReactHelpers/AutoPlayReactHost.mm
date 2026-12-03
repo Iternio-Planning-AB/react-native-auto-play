@@ -185,6 +185,11 @@ static NSString *const kDefaultMainModuleName = @"main";
   if (_launchWindow != nil) {
     // e.g. expo-system-ui sets the window background while only CarPlay is connected
     window.backgroundColor = _launchWindow.backgroundColor;
+    // expo-updates replaces the launch window's root view controller once it has picked a bundle,
+    // so the one saved in start() can be its placeholder
+    if (_launchWindow.rootViewController != nil) {
+      _mainRootViewController = _launchWindow.rootViewController;
+    }
     _launchWindow = nil;
   }
 
