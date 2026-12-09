@@ -184,6 +184,23 @@ class MapTemplate(
             // Android Auto presses the default action right after it reports the timeout, CarPlay
             // presses nothing
             var isTimedOut = false
+            // Android Auto delivers an action press as two calls, the action's click and a bare
+            // onDismiss, in either order: the dismissal is reported after the press either way
+            var isPressed = false
+            var isPressDismissalPending = false
+
+            val onActionPressed = { onPress: () -> Unit ->
+                synchronized(alertLock) {
+                    if (!isTimedOut) {
+                        isPressed = true
+                        onPress()
+                        if (isPressDismissalPending) {
+                            isPressDismissalPending = false
+                            reportDismissal(AlertDismissalReason.USER)
+                        }
+                    }
+                }
+            }
 
             alertConfig.subtitle?.let { subtitle -> setSubtitle(Parser.parseText(subtitle)) }
             alertConfig.image?.let { image -> setIcon(Parser.parseImage(context, image)) }
@@ -193,11 +210,7 @@ class MapTemplate(
                     setFlags(Action.FLAG_PRIMARY)
                 }
                 setFlags(Action.FLAG_DEFAULT)
-                setOnClickListener {
-                    if (!isTimedOut) {
-                        alertConfig.primaryAction.onPress()
-                    }
-                }
+                setOnClickListener { onActionPressed(alertConfig.primaryAction.onPress) }
                 alertConfig.primaryAction.style?.let { style ->
                     if (style == AlertActionStyle.DESTRUCTIVE) {
                         setBackgroundColor(CarColor.RED)
@@ -210,11 +223,7 @@ class MapTemplate(
                     if (isPrimaryCancel) {
                         setFlags(Action.FLAG_PRIMARY)
                     }
-                    setOnClickListener {
-                        if (!isTimedOut) {
-                            action.onPress()
-                        }
-                    }
+                    setOnClickListener { onActionPressed(action.onPress) }
                     action.style?.let { style ->
                         if (style == AlertActionStyle.DESTRUCTIVE) {
                             setBackgroundColor(CarColor.RED)
@@ -252,8 +261,22 @@ class MapTemplate(
                     }
 
                     if (!isAutoDismissal) {
-                        // an action press; a dismissal by the app has been reported already
-                        reportDismissal(AlertDismissalReason.USER)
+                        // an action press; a dismissal by the app has been reported already. Its
+                        // click may not have run yet, which then reports the dismissal after it
+                        if (isPressed) {
+                            reportDismissal(AlertDismissalReason.USER)
+                        } else {
+                            isPressDismissalPending = true
+                            // only a fallback, should the click never arrive: it came within 2 ms
+                            UiThreadUtil.runOnUiThread({
+                                synchronized(alertLock) {
+                                    if (isPressDismissalPending) {
+                                        isPressDismissalPending = false
+                                        reportDismissal(AlertDismissalReason.USER)
+                                    }
+                                }
+                            }, PRESS_DISMISSAL_FALLBACK_MS)
+                        }
                     }
                 }
             })
@@ -296,6 +319,9 @@ class MapTemplate(
     }
 
     companion object {
+        // the fallback for an action press whose click never follows its onDismiss
+        private const val PRESS_DISMISSAL_FALLBACK_MS = 1000L
+
         private lateinit var navigationManager: NavigationManager
         var isNavigating = false
         var navigationInfo: NavigationTemplate.NavigationInfo? = null
