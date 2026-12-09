@@ -1086,7 +1086,8 @@ Map-specific callbacks live on `MapTemplateConfig`:
 `mapTemplate.showAlert(alert)` shows an alert with a `primaryAction` and an optional
 `secondaryAction`; `updateAlert` changes its title and subtitle and `dismissAlert` removes it.
 `onDidDismiss(reason)` reports `timeout`, `user` (an action or the close button) or `system` (the app
-dismissed it, another alert replaced it, or the host dropped it).
+dismissed it, another alert replaced it, or the host dropped it). On both platforms a pressed
+action's `onPress` runs before `onDidDismiss` reports `user`.
 
 Android Automotive drops an alert shown while the app is not on the screen: it is never drawn,
 also not once the app is back, and `onDidDismiss` reports `system` right away.
