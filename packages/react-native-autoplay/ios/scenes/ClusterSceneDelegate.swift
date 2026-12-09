@@ -91,6 +91,14 @@ class ClusterSceneDelegate: AutoPlayScene,
     func instrumentClusterControllerDidDisconnectWindow(
         _ instrumentClusterWindow: UIWindow
     ) {
+        // On a cable pull CarPlay's -[CPInstrumentClusterController _invalidate] calls this up to
+        // three times for the same window: from the XPC error and cancel handlers on its XPC
+        // queue, and once on main. Stopping the surface off main leaves the cluster subtree
+        // attached to its RCTRootComponentView, which Fabric then recycles into the next head
+        // unit surface as a frozen cluster-sized map. So only the main-thread call is handled.
+        guard Thread.isMainThread else {
+            return
+        }
         // only the window disconnected but it could come back so do not call disconnect in here
         // Stop the surface here though: disconnect() stops it through self.window, which is
         // already nil by then, so the React root stayed mounted and never ran its cleanup. A
