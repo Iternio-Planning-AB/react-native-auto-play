@@ -251,7 +251,7 @@ It is called each time the React root view of a surface is created. The returned
 
 #### Migrating from `getRootViewForAutoplay` (library 0.10 and React Native < 0.88)
 1. Update React Native to 0.88 or newer.
-2. Remove the React Native factory and its delegate property, the `startReactNative` call and `getRootViewForAutoplay` from your `AppDelegate`, so it looks like the one above. Keep `var window: UIWindow?`, the library assigns the phone window to it.
+2. Remove the React Native factory and its delegate property, the `startReactNative` call and `getRootViewForAutoplay` from your `AppDelegate`, so it looks like the one above. Keep `var window: UIWindow?`: the library doesn't need it, but assigns the phone window to it for other libraries that read `UIApplication.shared.delegate?.window`.
 3. If your `AppDelegate` used a custom delegate class, move it to its own file and name it in `AutoPlayReactNativeDelegateClass`. Expo apps always do this (see above).
 4. If your main component is not registered as `main`, set `AutoPlayMainModuleName`.
 5. If `getRootViewForAutoplay` returned a custom view hierarchy around the React root view, return only your native part from `autoPlayNativeBackdrop(for:moduleName:)` instead.
