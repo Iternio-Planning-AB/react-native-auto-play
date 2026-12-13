@@ -163,6 +163,24 @@ open class HybridAutoPlaySpec_cxx {
   }
   
   @inline(__always)
+  public final func getCarAppApiLevel() -> bridge.Result_std__optional_double__ {
+    do {
+      let __result = try self.__implementation.getCarAppApiLevel()
+      let __resultCpp = { () -> bridge.std__optional_double_ in
+        if let __unwrappedValue = __result {
+          return bridge.create_std__optional_double_(__unwrappedValue)
+        } else {
+          return .init()
+        }
+      }()
+      return bridge.create_Result_std__optional_double__(__resultCpp)
+    } catch (let __error) {
+      let __exceptionPtr = __error.toCpp()
+      return bridge.create_Result_std__optional_double__(__exceptionPtr)
+    }
+  }
+  
+  @inline(__always)
   public final func addListenerRenderState(moduleName: std.string, callback: bridge.Func_void_VisibilityState) -> bridge.Result_std__function_void____ {
     do {
       let __result = try self.__implementation.addListenerRenderState(moduleName: String(moduleName), callback: { () -> (VisibilityState) -> Void in

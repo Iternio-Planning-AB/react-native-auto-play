@@ -15,6 +15,7 @@ public protocol HybridAutoPlaySpec_protocol: HybridObject {
   // Methods
   func addListener(eventType: EventName, callback: @escaping (_ sessionId: Double) -> Void) throws -> () -> Void
   func getCurrentSessionId() throws -> Double?
+  func getCarAppApiLevel() throws -> Double?
   func addListenerRenderState(moduleName: String, callback: @escaping (_ payload: VisibilityState) -> Void) throws -> () -> Void
   func addListenerCarLocation(callback: @escaping (_ location: CarLocation) -> Void) throws -> () -> Void
   func setRootTemplate(templateId: String) throws -> Promise<Void>

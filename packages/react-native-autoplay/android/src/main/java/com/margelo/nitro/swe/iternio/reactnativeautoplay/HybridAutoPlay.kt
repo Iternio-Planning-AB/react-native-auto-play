@@ -41,6 +41,10 @@ class HybridAutoPlay : HybridAutoPlaySpec() {
         return AndroidAutoSession.getSessionId()?.toDouble()
     }
 
+    override fun getCarAppApiLevel(): Double? {
+        return AndroidAutoSession.getRootContext()?.carAppApiLevel?.toDouble()
+    }
+
     override fun isCarServiceRunning(): Boolean {
         return AndroidAutoService.instance != null
     }
