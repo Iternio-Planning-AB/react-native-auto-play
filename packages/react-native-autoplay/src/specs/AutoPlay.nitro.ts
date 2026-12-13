@@ -28,6 +28,17 @@ export interface AutoPlay extends HybridObject<{ android: 'kotlin'; ios: 'swift'
   getCurrentSessionId(): number | undefined;
 
   /**
+   * The Car App API level negotiated with the connected host for this session
+   * (`CarContext.carAppApiLevel`): the lower of what the host and the app support, fixed until the
+   * next session. Host UI depends on it, e.g. a template with `mapConfig` shows full screen without
+   * the map below level 7, and from level 8 the host's ETA panel carries its own stop-navigation
+   * button, which calls `onStopNavigation`.
+   * @namespace Android
+   * @returns the level, undefined while no head unit is connected and always on iOS
+   */
+  getCarAppApiLevel(): number | undefined;
+
+  /**
    * adds a listener for the session/scene state
    * fires willAppear & didAppear when the scene/session is visible
    * fires willDisappear & didDisappear when the scene/session is not visible

@@ -43,6 +43,10 @@ abstract class HybridAutoPlaySpec: HybridObject() {
   @Keep
   abstract fun getCurrentSessionId(): Double?
   
+  @DoNotStrip
+  @Keep
+  abstract fun getCarAppApiLevel(): Double?
+  
   abstract fun addListenerRenderState(moduleName: String, callback: (payload: VisibilityState) -> Unit): () -> Unit
   
   @DoNotStrip

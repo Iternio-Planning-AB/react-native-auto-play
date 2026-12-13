@@ -125,6 +125,14 @@ namespace margelo::nitro::swe::iternio::reactnativeautoplay {
       auto __value = std::move(__result.value());
       return __value;
     }
+    inline std::optional<double> getCarAppApiLevel() override {
+      auto __result = _swiftPart.getCarAppApiLevel();
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
     inline std::function<void()> addListenerRenderState(const std::string& moduleName, const std::function<void(VisibilityState /* payload */)>& callback) override {
       auto __result = _swiftPart.addListenerRenderState(moduleName, callback);
       if (__result.hasError()) [[unlikely]] {
