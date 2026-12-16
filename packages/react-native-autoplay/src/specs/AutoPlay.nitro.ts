@@ -39,6 +39,15 @@ export interface AutoPlay extends HybridObject<{ android: 'kotlin'; ios: 'swift'
   getCarAppApiLevel(): number | undefined;
 
   /**
+   * Whether the connected head unit screen accepts touch input, from
+   * `CarContext.resources.configuration.touchscreen` (`TOUCHSCREEN_FINGER` or the deprecated
+   * `TOUCHSCREEN_STYLUS`). False on rotary/touchpad-only head units.
+   * @namespace Android
+   * @returns undefined while no head unit is connected and always on iOS, which does not report it
+   */
+  hasTouchScreen(): boolean | undefined;
+
+  /**
    * adds a listener for the session/scene state
    * fires willAppear & didAppear when the scene/session is visible
    * fires willDisappear & didDisappear when the scene/session is not visible

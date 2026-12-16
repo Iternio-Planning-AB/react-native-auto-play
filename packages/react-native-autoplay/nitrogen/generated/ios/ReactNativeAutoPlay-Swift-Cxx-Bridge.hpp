@@ -353,6 +353,21 @@ namespace margelo::nitro::swe::iternio::reactnativeautoplay::bridge::swift {
     return optional.value();
   }
   
+  // pragma MARK: std::optional<bool>
+  /**
+   * Specialized version of `std::optional<bool>`.
+   */
+  using std__optional_bool_ = std::optional<bool>;
+  inline std::optional<bool> create_std__optional_bool_(const bool& value) noexcept {
+    return std::optional<bool>(value);
+  }
+  inline bool has_value_std__optional_bool_(const std::optional<bool>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline bool get_std__optional_bool_(const std::optional<bool>& optional) noexcept {
+    return optional.value();
+  }
+  
   // pragma MARK: std::function<void(VisibilityState /* payload */)>
   /**
    * Specialized version of `std::function<void(VisibilityState)>`.
@@ -429,21 +444,6 @@ namespace margelo::nitro::swe::iternio::reactnativeautoplay::bridge::swift {
   Func_void_std__exception_ptr create_Func_void_std__exception_ptr(void* NON_NULL swiftClosureWrapper) noexcept;
   inline Func_void_std__exception_ptr_Wrapper wrap_Func_void_std__exception_ptr(Func_void_std__exception_ptr value) noexcept {
     return Func_void_std__exception_ptr_Wrapper(std::move(value));
-  }
-  
-  // pragma MARK: std::optional<bool>
-  /**
-   * Specialized version of `std::optional<bool>`.
-   */
-  using std__optional_bool_ = std::optional<bool>;
-  inline std::optional<bool> create_std__optional_bool_(const bool& value) noexcept {
-    return std::optional<bool>(value);
-  }
-  inline bool has_value_std__optional_bool_(const std::optional<bool>& optional) noexcept {
-    return optional.has_value();
-  }
-  inline bool get_std__optional_bool_(const std::optional<bool>& optional) noexcept {
-    return optional.value();
   }
   
   // pragma MARK: std::function<void(const SafeAreaInsets& /* insets */)>
@@ -632,6 +632,15 @@ namespace margelo::nitro::swe::iternio::reactnativeautoplay::bridge::swift {
   }
   inline Result_std__optional_double__ create_Result_std__optional_double__(const std::exception_ptr& error) noexcept {
     return Result<std::optional<double>>::withError(error);
+  }
+  
+  // pragma MARK: Result<std::optional<bool>>
+  using Result_std__optional_bool__ = Result<std::optional<bool>>;
+  inline Result_std__optional_bool__ create_Result_std__optional_bool__(std::optional<bool> value) noexcept {
+    return Result<std::optional<bool>>::withValue(std::move(value));
+  }
+  inline Result_std__optional_bool__ create_Result_std__optional_bool__(const std::exception_ptr& error) noexcept {
+    return Result<std::optional<bool>>::withError(error);
   }
   
   // pragma MARK: Result<std::shared_ptr<Promise<void>>>
