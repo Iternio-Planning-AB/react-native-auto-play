@@ -47,6 +47,10 @@ abstract class HybridAutoPlaySpec: HybridObject() {
   @Keep
   abstract fun getCarAppApiLevel(): Double?
   
+  @DoNotStrip
+  @Keep
+  abstract fun hasTouchScreen(): Boolean?
+  
   abstract fun addListenerRenderState(moduleName: String, callback: (payload: VisibilityState) -> Unit): () -> Unit
   
   @DoNotStrip

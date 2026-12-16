@@ -132,6 +132,11 @@ namespace margelo::nitro::swe::iternio::reactnativeautoplay {
     auto __result = method(_javaPart);
     return __result != nullptr ? std::make_optional(__result->value()) : std::nullopt;
   }
+  std::optional<bool> JHybridAutoPlaySpec::hasTouchScreen() {
+    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JBoolean>()>("hasTouchScreen");
+    auto __result = method(_javaPart);
+    return __result != nullptr ? std::make_optional(static_cast<bool>(__result->value())) : std::nullopt;
+  }
   std::function<void()> JHybridAutoPlaySpec::addListenerRenderState(const std::string& moduleName, const std::function<void(VisibilityState /* payload */)>& callback) {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JFunc_void::javaobject>(jni::alias_ref<jni::JString> /* moduleName */, jni::alias_ref<JFunc_void_VisibilityState::javaobject> /* callback */)>("addListenerRenderState_cxx");
     auto __result = method(_javaPart, jni::make_jstring(moduleName), JFunc_void_VisibilityState_cxx::fromCpp(callback));
