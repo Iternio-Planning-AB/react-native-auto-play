@@ -112,14 +112,18 @@ object CarChoreographerProvider : ChoreographerProvider {
             Choreographer.FrameCallback, Runnable {
             // Choreographer frame
             override fun doFrame(frameTimeNanos: Long) {
-                if (!take()) return
+                if (!take()) {
+                    return
+                }
                 handler.removeCallbacks(this)
                 callback.doFrame(frameTimeNanos)
             }
 
             // fallback frame
             override fun run() {
-                if (!take()) return
+                if (!take()) {
+                    return
+                }
                 choreographer.removeFrameCallback(this)
                 if (!stalled) {
                     stalled = true
@@ -134,7 +138,9 @@ object CarChoreographerProvider : ChoreographerProvider {
             }
 
             private fun take(): Boolean = synchronized(pending) {
-                if (pending[callback] !== this) return false
+                if (pending[callback] !== this) {
+                    return false
+                }
                 pending.remove(callback)
                 true
             }
