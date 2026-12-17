@@ -492,6 +492,7 @@ class MapTemplate(
                     currentStep, currentDistance
                 )
                 nextStep?.let { setNextStep(it) }
+                current.junctionImage?.let { setJunctionImage(Parser.parseImage(context, it)) }
             }.build()
 
             AndroidAutoScreen.invalidateSurfaceScreens()
