@@ -42,6 +42,8 @@ class ActivityRenderStateProvider : ContentProvider() {
     }
 
     override fun onCreate(): Boolean {
+        // before React Native initializes ReactChoreographer, see CarChoreographerProvider
+        context?.let { CarChoreographerProvider.install(it.applicationContext) }
         val application = context?.applicationContext as? Application ?: return false
         application.registerActivityLifecycleCallbacks(applicationRenderStateObserver)
         return true

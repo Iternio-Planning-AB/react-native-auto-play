@@ -286,6 +286,8 @@ class VirtualRenderer(
             runCatching { it.stop() }
                 .onFailure { e -> Log.w(TAG, "$moduleName: stopping the replaced renderer failed", e) }
         }
+        // a frame React Native posted before this renderer existed has no fallback armed yet
+        CarChoreographerProvider.onCarRendererAdded()
 
         reactHost?.addBeforeDestroyListener(onBeforeReactDestroy)
     }
@@ -716,6 +718,10 @@ class VirtualRenderer(
         private const val MINIMIZED_MAX_STABLE_WIDTH_DP = 600
 
         private val virtualRenderer = ConcurrentHashMap<String, VirtualRenderer>()
+
+        // read by CarChoreographerProvider, which only needs its frame fallback while a car screen exists
+        val hasActiveRenderer: Boolean
+            get() = virtualRenderer.isNotEmpty()
 
         /**
          * Whether [moduleId] already has a renderer for [carContext] in the current React instance.
