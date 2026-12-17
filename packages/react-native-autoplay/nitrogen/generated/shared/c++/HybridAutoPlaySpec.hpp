@@ -69,6 +69,7 @@ namespace margelo::nitro::swe::iternio::reactnativeautoplay {
       virtual std::function<void()> addListener(EventName eventType, const std::function<void(double /* sessionId */)>& callback) = 0;
       virtual std::optional<double> getCurrentSessionId() = 0;
       virtual std::optional<double> getCarAppApiLevel() = 0;
+      virtual std::optional<bool> hasTouchScreen() = 0;
       virtual std::function<void()> addListenerRenderState(const std::string& moduleName, const std::function<void(VisibilityState /* payload */)>& callback) = 0;
       virtual std::function<void()> addListenerCarLocation(const std::function<void(const CarLocation& /* location */)>& callback) = 0;
       virtual std::shared_ptr<Promise<void>> setRootTemplate(const std::string& templateId) = 0;

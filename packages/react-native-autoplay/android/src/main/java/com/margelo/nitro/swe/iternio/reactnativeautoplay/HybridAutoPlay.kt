@@ -1,5 +1,6 @@
 package com.margelo.nitro.swe.iternio.reactnativeautoplay
 
+import android.content.res.Configuration
 import com.facebook.react.bridge.UiThreadUtil
 import com.margelo.nitro.core.Promise
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.AndroidAutoTemplate
@@ -43,6 +44,15 @@ class HybridAutoPlay : HybridAutoPlaySpec() {
 
     override fun getCarAppApiLevel(): Double? {
         return AndroidAutoSession.getRootContext()?.carAppApiLevel?.toDouble()
+    }
+
+    override fun hasTouchScreen(): Boolean? {
+        val touchscreen =
+            AndroidAutoSession.getRootContext()?.resources?.configuration?.touchscreen
+                ?: return null
+        @Suppress("DEPRECATION")
+        return touchscreen == Configuration.TOUCHSCREEN_FINGER ||
+            touchscreen == Configuration.TOUCHSCREEN_STYLUS
     }
 
     override fun isCarServiceRunning(): Boolean {

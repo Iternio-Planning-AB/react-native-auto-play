@@ -111,6 +111,10 @@ class HybridAutoPlay: HybridAutoPlaySpec {
         return nil
     }
 
+    func hasTouchScreen() throws -> Bool? {
+        return nil
+    }
+
     func isCarServiceRunning() throws -> Bool {
         return SceneStore.isRootModuleConnected()
     }
