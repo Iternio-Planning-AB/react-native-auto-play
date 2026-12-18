@@ -57,6 +57,13 @@ class MapTemplate: AutoPlayHeaderProviding,
     /// a session must not start before this, set when a session younger than minimumSessionAge is finished
     private var nextSessionStartNotBefore: Date?
     var navigationAlert: NavigationAlertWrapper?
+    /// alerts showAlert dismissed to present the next one, until CarPlay reports their dismissal
+    private var dismissingAlerts: [NavigationAlertWrapper] = []
+    /// the generation of the dismissal CarPlay animates, nil when none is in flight
+    private var alertDismissal: Int?
+    private var alertDismissalGeneration = 0
+    /// the latest alert to present once the dismissal in flight is done
+    private var pendingAlert: NitroNavigationAlert?
     var currentTripId: String?
 
     var tripSelectorVisible = false
@@ -375,7 +382,12 @@ class MapTemplate: AutoPlayHeaderProviding,
         _ mapTemplate: CPMapTemplate,
         willShow navigationAlert: CPNavigationAlert
     ) {
-        self.navigationAlert?.config.onWillShow?()
+        guard let wrapper = self.navigationAlert,
+            isSameAlert(wrapper.alert, navigationAlert)
+        else {
+            return
+        }
+        wrapper.config.onWillShow?()
     }
 
     func mapTemplate(
@@ -383,8 +395,9 @@ class MapTemplate: AutoPlayHeaderProviding,
         didDismiss navigationAlert: CPNavigationAlert,
         dismissalContext: CPNavigationAlert.DismissalContext
     ) {
-        // showAlert dismisses a visible alert before it presents the next one, and CarPlay calls
-        // this before that dismissal's completion, so the saved alert is the dismissed one
+        // showAlert dismisses a visible alert before it presents the next one, and CarPlay may call
+        // this after that dismissal's completion, when the next one is saved already: report it to
+        // the alert CarPlay passes, once
         // Helper to get dismissal reason from context
         let dismissalReason: AlertDismissalReason = {
             switch dismissalContext {
@@ -396,8 +409,31 @@ class MapTemplate: AutoPlayHeaderProviding,
             }
         }()
 
-        self.navigationAlert?.config.onDidDismiss?(dismissalReason)
-        self.navigationAlert = nil
+        let current = self.navigationAlert.flatMap { wrapper in
+            wrapper.alert === navigationAlert ? wrapper : nil
+        }
+        let dismissingIndex =
+            dismissingAlerts.firstIndex { $0.alert === navigationAlert }
+            ?? (current == nil
+                ? dismissingAlerts.firstIndex { isSameAlert($0.alert, navigationAlert) } : nil)
+        var dismissed = current
+        if let dismissingIndex {
+            dismissed = dismissingAlerts.remove(at: dismissingIndex)
+        }
+        if dismissed == nil, let wrapper = self.navigationAlert,
+            isSameAlert(wrapper.alert, navigationAlert)
+        {
+            dismissed = wrapper
+        }
+        guard let dismissed else {
+            // reported already
+            return
+        }
+        if self.navigationAlert?.alert === dismissed.alert {
+            self.navigationAlert = nil
+        }
+
+        dismissed.config.onDidDismiss?(dismissalReason)
     }
 
     func showAlert(alertConfig: NitroNavigationAlert) {
@@ -407,6 +443,63 @@ class MapTemplate: AutoPlayHeaderProviding,
             return
         }
 
+        if alertDismissal != nil {
+            // presented once the dismissal completes, only the latest
+            replacePendingAlert(with: alertConfig)
+            return
+        }
+
+        if template.currentNavigationAlert != nil {
+            pendingAlert = alertConfig
+            dismissAlertThenPresentPending()
+            return
+        }
+
+        presentAlert(alertConfig: alertConfig)
+    }
+
+    /// A present or dismiss while CarPlay animates a dismissal leaves it showing an alert it no
+    /// longer reports as presented, so one dismissal runs at a time and the alert to show waits.
+    private func dismissAlertThenPresentPending() {
+        alertDismissalGeneration += 1
+        let generation = alertDismissalGeneration
+        alertDismissal = generation
+
+        if let wrapper = self.navigationAlert,
+            !dismissingAlerts.contains(where: { $0.alert === wrapper.alert })
+        {
+            dismissingAlerts.append(wrapper)
+        }
+
+        let finish = { [weak self] in
+            guard let self, self.alertDismissal == generation else { return }
+            self.alertDismissal = nil
+            if let pending = self.pendingAlert {
+                self.pendingAlert = nil
+                self.presentAlert(alertConfig: pending)
+            }
+        }
+
+        template.dismissNavigationAlert(animated: true) { _ in
+            finish()
+        }
+        // should CarPlay never complete it, alerts are not held back for good
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            finish()
+        }
+    }
+
+    /// An alert replaced before it was presented is reported as dismissed, unless one with its id
+    /// takes its place.
+    private func replacePendingAlert(with alertConfig: NitroNavigationAlert?) {
+        let dropped = pendingAlert
+        pendingAlert = alertConfig
+        if let dropped, dropped.id != alertConfig?.id {
+            dropped.onDidDismiss?(.system)
+        }
+    }
+
+    private func presentAlert(alertConfig: NitroNavigationAlert) {
         guard let traitCollection = SceneStore.getRootTraitCollection() else {
             return
         }
@@ -452,19 +545,8 @@ class MapTemplate: AutoPlayHeaderProviding,
             alert.showsCloseButton = false
         }
 
-        func setNavigationAlert() {
-            self.navigationAlert = .init(alert: alert, config: alertConfig)
-            template.present(navigationAlert: alert, animated: true)
-        }
-
-        if template.currentNavigationAlert != nil {
-            template.dismissNavigationAlert(animated: true) { _ in
-                setNavigationAlert()
-            }
-        }
-        else {
-            setNavigationAlert()
-        }
+        self.navigationAlert = .init(alert: alert, config: alertConfig)
+        template.present(navigationAlert: alert, animated: true)
     }
 
     func updateNavigationAlert(
@@ -490,11 +572,20 @@ class MapTemplate: AutoPlayHeaderProviding,
     }
 
     func dismissNavigationAlert(alertId: Double) {
+        if pendingAlert?.id == alertId {
+            replacePendingAlert(with: nil)
+        }
+
+        if alertDismissal != nil {
+            // the visible alert is on its way out already
+            return
+        }
+
         if let id = self.navigationAlert?.config.id, id != alertId {
             return
         }
 
-        template.dismissNavigationAlert(animated: true) { _ in }
+        dismissAlertThenPresentPending()
     }
 
     // MARK: trip selection
