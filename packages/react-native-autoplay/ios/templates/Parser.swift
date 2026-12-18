@@ -154,20 +154,26 @@ class Parser {
                 string: variant.text
             )
             if let nitroImages = variant.images {
+                // Positions count the images inserted before them, so a skipped image shifts the rest.
+                var skipped = 0
                 nitroImages.forEach { image in
-                    let attachment = NSTextAttachment(
-                        image: Parser.parseNitroImage(
+                    guard
+                        let uiImage = Parser.parseNitroImage(
                             image: image.image,
                             traitCollection: traitCollection
-                        )!
-                    )
+                        )
+                    else {
+                        skipped += 1
+                        return
+                    }
                     let container = NSAttributedString(
-                        attachment: attachment
+                        attachment: NSTextAttachment(image: uiImage)
                     )
-                    attributedString.insert(
-                        container,
-                        at: Int(image.position)
+                    let position = min(
+                        max(Int(image.position) - skipped, 0),
+                        attributedString.length
                     )
+                    attributedString.insert(container, at: position)
                 }
             }
             return attributedString
@@ -1519,7 +1525,7 @@ class Parser {
             return SymbolFont.imageFromNitroImage(
                 image: glyphImage,
                 traitCollection: traitCollection
-            )!
+            )
         }
 
         if let assetImage = image?.assetImage {
