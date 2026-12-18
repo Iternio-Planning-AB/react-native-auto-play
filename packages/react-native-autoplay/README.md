@@ -1104,23 +1104,19 @@ A primary action with `style: 'cancel'` is drawn plain and the secondary action 
 CarPlay does with any `cancel` action. Otherwise Android Auto highlights nothing. As a best
 practice, don't give both actions the same style.
 
-**Android Auto drops navigation alerts while the app is minimized**, e.g. in the small
-split-screen tile: the host only draws them while the app is full screen or in the large tile. Set
-`shouldShowNotificationWhenBackgrounded: true` on an alert to have it posted as a notification
-instead while it is active and the app is minimized, or not on the car screen at all because
-another app is in full screen. The notification shows the title, subtitle
-and image, no actions; tapping it swaps the app into the large tile, where the host draws the
-alert again. It is removed when the alert is dismissed or times out, when the host shows the app
-full size again, and when the session ends. An alert the user has already seen, because the host drew
-it in full screen or in the large tile, is not posted again, e.g. after a tile swap; showing it
-again with `showAlert` counts as a new alert. Use it for information that does not need an
-answer, e.g. a faster route or a speed camera ahead.
+**Android Auto drops navigation alerts while the app is not on the car screen**, e.g. while
+another app runs full screen. Set `shouldShowNotificationWhenBackgrounded: true` on an alert to
+have it posted as a notification instead while it is active and the app is off the car screen. The
+notification shows the title, subtitle and image, no actions; tapping it brings the app back on
+the car screen. It is removed when the alert is dismissed or times out, when the app is back on
+the car screen, and when the session ends. An alert that was active while the app was on the car
+screen is not posted when the app leaves it; showing it again with `showAlert` counts as a new
+alert. Use it for information that does not need an answer, e.g. a faster route or a speed camera
+ahead.
 
--   The host does not report the minimized state, the library estimates it from the width of the
-    map surface's stable area: below 600dp counts as minimized. In testing that area was, for
-    example, 1090dp full screen, 670dp in the large tile and 386dp in the small tile on a 720p
-    head unit, and 700dp full screen and 442dp in the split-screen tile on 480p; portrait screens
-    keep the full width in split screen. The space the host's alert card takes is not counted.
+-   Android Auto also drops navigation alerts while it shows the app minimized, e.g. in the small
+    split-screen tile. It does not report that state, so such an alert is neither drawn nor
+    posted.
 -   It is a phone notification: the host app has to hold `POST_NOTIFICATIONS` on Android 13+
     (declare it and request it at runtime), nothing is posted without it. On the phone it goes
     to an `IMPORTANCE_MIN` channel, so it is listed silently there only; override the channel

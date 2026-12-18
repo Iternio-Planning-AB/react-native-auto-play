@@ -28,11 +28,15 @@ import com.margelo.nitro.swe.iternio.reactnativeautoplay.R
 import com.margelo.nitro.swe.iternio.reactnativeautoplay.template.Parser
 
 /**
- * Android Auto draws no navigation alert while the app runs in a minimized tile, e.g. the small
- * split-screen tile, or is not on the car screen at all. For alerts with
- * shouldShowNotificationWhenBackgrounded this posts the alert as a notification instead: title,
- * subtitle and image, no actions, tapping it brings the app to the large tile where the host draws
- * the alert again.
+ * Android Auto draws no navigation alert while the app is not on the car screen, e.g. while another
+ * app runs full screen. For alerts with shouldShowNotificationWhenBackgrounded this posts the alert
+ * as a notification instead: title, subtitle and image, no actions, tapping it brings the app back
+ * on the car screen.
+ *
+ * The host drops alerts as well while it shows the app minimized, e.g. in the small split-screen
+ * tile, but it does not report that state and the surface areas do not tell it apart from the
+ * large tile reliably. Only the session state counts here: an alert shown while the app is on the
+ * car screen is left to the host, minimized or not.
  *
  * The phone channel is IMPORTANCE_MIN so the phone only lists it silently, the car reads the
  * importance from the CarAppExtender first and shows it as a heads-up notification.
@@ -55,7 +59,8 @@ object AlertNotification {
         val image: Bitmap?,
         val durationMs: Long,
         val shownAt: Long,
-        // the host drew the alert at some point, the user does not need the notification anymore
+        // the alert was active while the app was on the car screen, the host had its chance to draw
+        // it, the user does not need the notification anymore
         var wasSeen: Boolean,
     )
 
@@ -70,7 +75,6 @@ object AlertNotification {
 
     // the context the posted notification belongs to, to cancel it once its alert is gone
     private var postedContext: CarContext? = null
-    private var isMinimized = false
 
     // the root session is started, i.e. the app is on the car screen in full screen or a tile
     private var isVisible = false
@@ -95,7 +99,7 @@ object AlertNotification {
             return
         }
 
-        // the bitmap is resolved here, minimized changes call sync on the main thread
+        // the bitmap is resolved here, visibility changes call sync on the main thread
         val image = alert.image?.let {
             Parser.parseImageToBitmap(
                 context, it.asFirstOrNull(), it.asSecondOrNull(), it.asThirdOrNull()
@@ -137,19 +141,6 @@ object AlertNotification {
         sync()
     }
 
-    /**
-     * Whether the host shows an alert, its card then takes part of the stable area.
-     */
-    fun hasActiveAlert(): Boolean = synchronized(lock) { visibleAlertId != null }
-
-    fun onMinimizedChanged(minimized: Boolean) = synchronized(lock) {
-        if (isMinimized == minimized) {
-            return
-        }
-        isMinimized = minimized
-        sync()
-    }
-
     fun onVisibilityChanged(visible: Boolean) = synchronized(lock) {
         if (isVisible == visible) {
             return
@@ -165,8 +156,7 @@ object AlertNotification {
         if (intent.action != ACTION_ALERT_NOTIFICATION) {
             return false
         }
-        // the host swaps the app into the large tile and draws the alert again, the notification
-        // has done its job
+        // the host brings the app back on the car screen, the notification has done its job
         synchronized(lock) {
             val alertId = intent.getIntExtra(EXTRA_ALERT_ID, -1)
             if (postedAlertId == alertId) {
@@ -184,7 +174,6 @@ object AlertNotification {
     fun clear() = synchronized(lock) {
         visibleAlertId = null
         activeAlert = null
-        isMinimized = false
         isVisible = false
         sync()
     }
@@ -192,8 +181,8 @@ object AlertNotification {
     private fun sync() {
         val alert = activeAlert
         val remainingMs = alert?.let { remainingMs(it) }
-        // the host draws the alert only for an app it shows and does not minimize
-        if (alert != null && isVisible && !isMinimized) {
+        // the host draws the alert for an app it shows, unless it minimized it, see the class doc
+        if (alert != null && isVisible) {
             alert.wasSeen = true
         }
 
