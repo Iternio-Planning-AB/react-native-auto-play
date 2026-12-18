@@ -44,13 +44,14 @@ export type NavigationAlert = {
    * to show the notification. On the CarPlay Dashboard neither the alert nor the notification is
    * shown.
    *
-   * Android Auto hides navigation alerts while the app runs in a minimized tile, e.g. the small
-   * split-screen tile, or another app takes the whole screen. With this set, an alert shown while
-   * the app is minimized or not on the car screen is additionally
-   * posted as a notification until the host draws it or it ends: title, subtitle and image only,
-   * tapping it brings the app to the large tile where the alert is shown. An alert the host drew
-   * once is not posted again, e.g. when the app moves to the small tile. Requires the
-   * `POST_NOTIFICATIONS` permission on Android 13+, nothing is posted without it.
+   * Android Auto hides navigation alerts while the app is not on the car screen, e.g. while
+   * another app takes the whole screen. With this set, an alert shown while the app is off the car
+   * screen is additionally posted as a notification until the app is back or the alert ends:
+   * title, subtitle and image only, tapping it brings the app back. An alert that was active while
+   * the app was on the car screen is not posted when the app leaves it. Not covered: alerts the
+   * host drops while it shows the app minimized, e.g. in the small split-screen tile, which
+   * Android Auto does not report. Requires the `POST_NOTIFICATIONS` permission on Android 13+,
+   * nothing is posted without it.
    */
   shouldShowNotificationWhenBackgrounded?: boolean;
 };

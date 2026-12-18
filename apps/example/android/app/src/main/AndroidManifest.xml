@@ -2,7 +2,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-    <!-- navigation alert notifications while Android Auto shows the app minimized -->
+    <!-- navigation alert notifications while the app is not on the car screen -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
