@@ -58,6 +58,8 @@ class MapTemplate: AutoPlayHeaderProviding,
     private var nextSessionStartNotBefore: Date?
     var navigationAlert: NavigationAlertWrapper?
     var currentTripId: String?
+    /// Choosing another route of the same trip is a new selection too.
+    var currentRouteId: String?
 
     var tripSelectorVisible = false
     /**
@@ -574,6 +576,7 @@ class MapTemplate: AutoPlayHeaderProviding,
 
     func hideTripSelector() {
         currentTripId = nil
+        currentRouteId = nil
         template.hideTripPreviews()
 
         tripSelectorVisible = false
@@ -589,14 +592,15 @@ class MapTemplate: AutoPlayHeaderProviding,
         using routeChoice: CPRouteChoice
     ) {
         let tripId = trip.id
+        let routeId = routeChoice.id
 
-        if currentTripId != nil && currentTripId == tripId {
+        if currentTripId == tripId && currentRouteId == routeId {
             return
         }
 
         currentTripId = trip.id
+        currentRouteId = routeId
 
-        let routeId = routeChoice.id
         self.onTripSelected?(tripId, routeId)
 
         if let travelEstimates = trip.routeChoices.first(where: {
