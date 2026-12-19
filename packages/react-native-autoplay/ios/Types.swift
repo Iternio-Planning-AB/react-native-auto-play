@@ -23,4 +23,5 @@ enum AutoPlayError: LocalizedError {
     case rootTemplateNotMapTemplate(String)
     case templateIsMapPanel(String)
     case mapTemplateNotVisible(String)
+    case notOnScreen(String)
 }

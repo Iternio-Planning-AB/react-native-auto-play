@@ -66,6 +66,15 @@ class AutoPlayInterfaceController: NSObject, CPInterfaceControllerDelegate {
         _ templateToPush: CPTemplate,
         animated: Bool
     ) async throws -> Bool {
+        // While the app is not on the car's screen, CarPlay queues pushed templates and replays them when the
+        // app comes back. If that takes the stack past CarPlay's depth limit, CarPlay raises an exception that
+        // terminates the app (iOS 27.2). The scene is asked directly because the app's own state is not updated
+        // when it is launched while another app is on the car's screen.
+        let scene = (SceneStore.getRootScene()?.window as? CPWindow)?.templateApplicationScene
+        guard scene?.activationState != .background else {
+            throw AutoPlayError.notOnScreen("\(templateToPush.id) was not pushed: the app is off the car's screen")
+        }
+
         let result = try await interfaceController.pushTemplate(
             templateToPush,
             animated: animated
