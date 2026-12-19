@@ -334,7 +334,9 @@ class MapTemplate: AutoPlayHeaderProviding,
         _ mapTemplate: CPMapTemplate,
         shouldShowNotificationFor maneuver: CPManeuver
     ) -> Bool {
-        return false
+        // While another app is on the car's screen, show each new maneuver as a banner, as Apple asks of
+        // navigation apps.
+        return true
     }
 
     func mapTemplate(
@@ -342,7 +344,9 @@ class MapTemplate: AutoPlayHeaderProviding,
         shouldUpdateNotificationFor maneuver: CPManeuver,
         with travelEstimates: CPTravelEstimates
     ) -> Bool {
-        return false
+        // Bring the banner back only once the maneuver is close; earlier it would just cover the other app.
+        return travelEstimates.timeRemaining <= 30
+            || travelEstimates.distanceRemaining.converted(to: .meters).value <= 300
     }
 
     func mapTemplate(
@@ -540,11 +544,7 @@ class MapTemplate: AutoPlayHeaderProviding,
             self.template.automaticallyHidesNavigationBar = false
             self.template.hidesButtonsWithNavigationBar = false
 
-            self.template.showTripPreviews(
-                tripPreviews,
-                selectedTrip: selectedTrip,
-                textConfiguration: textConfiguration
-            )
+            self.showPreviews(tripPreviews, selectedTrip: selectedTrip, textConfiguration: textConfiguration)
 
             tripPreviews.forEach { trip in
                 guard
@@ -561,15 +561,22 @@ class MapTemplate: AutoPlayHeaderProviding,
                 trip.id == tripId
             }
             TemplateUpdateQueue.post {
-                self.template.showTripPreviews(
-                    tripPreviews,
-                    selectedTrip: selectedTrip,
-                    textConfiguration: textConfiguration
-                )
+                self.showPreviews(tripPreviews, selectedTrip: selectedTrip, textConfiguration: textConfiguration)
             }
         }
 
         return callback
+    }
+
+    /// A single trip with several routes opens straight on its route choices, as Apple Maps does, rather than
+    /// behind a "More Routes" button.
+    private func showPreviews(_ trips: [CPTrip], selectedTrip: CPTrip?, textConfiguration: CPTripPreviewTextConfiguration) {
+        if trips.count == 1, trips[0].routeChoices.count > 1 {
+            template.showRouteChoicesPreview(for: trips[0], textConfiguration: textConfiguration)
+        }
+        else {
+            template.showTripPreviews(trips, selectedTrip: selectedTrip, textConfiguration: textConfiguration)
+        }
     }
 
     func hideTripSelector() {
